@@ -24,6 +24,13 @@ Open (see HANDOVER and LAUNCH_CHECKLIST): confirm in the Supabase dashboard that
 
 ## Log
 
+## 25 November 2026: single-server staging hosting on AWS
+- API can run the background jobs itself (`RUN_WORKER_IN_API=true`): worker setup moved to `jobs/background.ts`, shared by `worker.ts` and the API, so hosts with one web service need no separate worker.
+- Object storage: optional `STORAGE_BUCKET_PREFIX` (S3 bucket names are global) and buckets created in `STORAGE_REGION`; logical bucket names in the database are unchanged.
+- Website image takes all public build values (Firebase web config, site address, PostHog).
+- `deploy/aws/`: compose file (Caddy HTTPS, API with jobs, website, ClamAV), one-time `setup.sh`, `deploy.sh` (private S3 buckets with upload CORS, build, start, readiness wait), `make-server-env.mjs` (writes the gitignored server settings from local `.env` files without printing them) and a click-by-click README. Staging uses a clearly labelled placeholder examiner agreement.
+- Checks: API starts with jobs inside and passes readiness; generated server settings pass the API's staging validation; Docker validates the compose file.
+
 ## 25 November 2026: staging migrated, AI adapter fixed for current models, CI actions updated
 - Supabase staging: migrations 009-026 applied in one transaction with verified TLS (it was at 008). Checked afterwards: schema version 26, API and worker roles pass readiness, every table has row-level security, the new device rules are active, existing staging data intact (4 profiles, 3 exams, 11 tests), Supabase `anon`/`authenticated` have no table access. They can execute functions granted to PUBLIC: extension helpers, trigger functions, Supabase's own `rls_auto_enable` and `has_role` (false without a signed-in app user); every sensitive function is revoked from PUBLIC in its migration.
 - AI adapter: current Claude models reject `temperature` (every check would have come back unavailable) and think before answering, so the adapter now sends no sampling parameters, a low effort and room for thinking (2,000 output tokens), and records a model refusal as "AI declined to check this question". Default model `claude-opus-5` at $5/$25 per million tokens; `claude-sonnet-5` ($2/$10) is the cheaper option. Correction: `claude-sonnet-5` is a valid model ID; the earlier note calling it invalid was wrong. Switching the adapter to the official Anthropic SDK needs owner approval to add the package.
