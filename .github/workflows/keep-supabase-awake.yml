@@ -1,11 +1,11 @@
 name: Keep Supabase staging awake
-# Supabase pauses free-plan projects after about a week without activity. This runs a trivial
-# query every three days as exam_keepalive, a login-only role with no access to any data.
+# Supabase pauses free-plan projects after about a week without activity. This runs daily: a trivial
+# query as exam_keepalive (a login-only role with no access to any data) plus one API gateway request.
 # Scheduled workflows run only from the default branch, and GitHub disables them after 60 days
 # without repository activity; re-enable from the Actions tab if that happens.
 on:
   schedule:
-    - cron: '17 3 */3 * *'
+    - cron: '17 3 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,3 +40,18 @@ jobs:
           done
           echo "::error::Could not reach Supabase staging after 3 attempts"
           exit 1
+      # A direct database query alone did not stop Supabase's inactivity warning (Nov 2026), so also
+      # send one request through the project's API gateway using the public publishable (anon) key.
+      - name: Call the staging project API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_KEEPALIVE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEEPALIVE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::Repository secrets SUPABASE_KEEPALIVE_URL and SUPABASE_KEEPALIVE_PUBLISHABLE_KEY must be set"
+            exit 1
+          fi
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 \
+            -H "apikey: $SUPABASE_KEY" "${SUPABASE_URL%/}/auth/v1/health")
+          echo "Supabase API responded with HTTP $status"
+          [ "$status" = "200" ] || { echo "::error::Unexpected HTTP $status from Supabase API"; exit 1; }

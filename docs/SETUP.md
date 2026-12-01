@@ -63,10 +63,11 @@ Supabase enables row-level security on every new table (its `ensure_rls` event t
 
 ### Keeping the free-plan project awake
 
-Supabase pauses free-plan projects after about a week without activity. `.github/workflows/keep-supabase-awake.yml` runs `SELECT now()` every three days (and on demand from the Actions tab) as `exam_keepalive`, a login-only role with no access to any table. It verifies TLS against the committed public Supabase root certificate in `.github/certs/`.
+Supabase pauses free-plan projects after about a week without activity. `.github/workflows/keep-supabase-awake.yml` runs daily (and on demand from the Actions tab). It runs `SELECT now()` as `exam_keepalive`, a login-only role with no access to any table, verifying TLS against the committed public Supabase root certificate in `.github/certs/`. It then calls the project's `/auth/v1/health` API endpoint with the public publishable key, because in November 2026 Supabase warned of inactivity while the database query alone was succeeding every three days.
 
 - Create or rotate the role: `pnpm --filter @exam-prep/db provision-keepalive-role` with the owner `MIGRATION_DATABASE_URL`, `DATABASE_CA_CERT_PATH`, `OUTPUT_ENV_FILE` and `OUTPUT_PREFIX`; it writes `<PREFIX>KEEPALIVE_DATABASE_URL` without printing it.
 - Copy that value into the repository secret `SUPABASE_KEEPALIVE_DATABASE_URL` (Settings, Secrets and variables, Actions). Rotating the role requires updating the secret.
+- Add repository secrets `SUPABASE_KEEPALIVE_URL` (Project URL, `https://<project-ref>.supabase.co`) and `SUPABASE_KEEPALIVE_PUBLISHABLE_KEY` (publishable or legacy anon key, never the secret/service_role key) from Supabase Project Settings, API Keys.
 - GitHub disables scheduled workflows after 60 days without repository activity; re-enable it from the Actions tab if that happens. A paid Supabase plan does not pause, so the workflow can be removed then.
 
 ## Checks
