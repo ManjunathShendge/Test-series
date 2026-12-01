@@ -464,6 +464,7 @@ Open: Firebase project (owner); whether examiners may create their own coupon co
 ### 19 November 2026: Supabase keep-alive
 
 - `keep-supabase-awake.yml` runs `SELECT now()` every three days as `exam_keepalive` (login-only, no table access, verified TLS). Owner added the `SUPABASE_KEEPALIVE_DATABASE_URL` secret; the first manual run (Actions run 44388767265) succeeded. Before that, a local psql run of the same command succeeded and the role was refused on `profiles` and `bootstrap_state`.
+- 2026-12-01: Supabase emailed that staging (Testapp) had insufficient activity for 7+ days although the scheduled query runs on Nov 25 and Nov 28 succeeded. The workflow now runs daily and also calls `/auth/v1/health` through the API gateway with the publishable key (secrets `SUPABASE_KEEPALIVE_URL`, `SUPABASE_KEEPALIVE_PUBLISHABLE_KEY`, added by owner). Whether this satisfies Supabase's activity check is unverified until no further warning arrives.
 - GitHub disables scheduled workflows after 60 days without repository activity; remove the workflow once staging is on a paid Supabase plan.
 
 ## 19 November 2026: M1 milestone A, email sign-in end to end
