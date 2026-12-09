@@ -25,6 +25,8 @@ const schema = z
     APP_ENV: z.enum(['local', 'test', 'staging', 'production']),
     API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
     WORKER_PORT: z.coerce.number().int().min(1).max(65535).default(3002),
+    // Run the background jobs inside the API (one web service instead of API plus worker).
+    RUN_WORKER_IN_API: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
     PUBLIC_WEB_ORIGIN: origin,
     // Load balancers or proxies in front of the API, so rate limits see the real client address.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
@@ -57,6 +59,8 @@ const schema = z
     STORAGE_ACCESS_KEY: z.string().trim().min(1).optional(),
     STORAGE_SECRET_KEY: z.string().trim().min(1).optional(),
     STORAGE_REGION: z.string().trim().min(1).optional(),
+    // Added to every real bucket name; S3 names are global, so use something unique like 'mmp-staging-'.
+    STORAGE_BUCKET_PREFIX: blankAsUnset(z.string().trim().regex(/^[a-z0-9][a-z0-9-]{1,40}-$/, 'Lowercase letters, digits and hyphens, ending with a hyphen').optional()),
     ANTIVIRUS_HOST: z.string().trim().min(1).optional(),
     ANTIVIRUS_PORT: z.coerce.number().int().min(1).max(65535).optional(),
     EXAMINER_AGREEMENT_VERSION: z.string().trim().min(1).max(100).optional(),

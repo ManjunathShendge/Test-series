@@ -1,0 +1,93 @@
+# Single-server staging on an Oracle Cloud Always Free ARM server (deploy/oracle/README.md). One machine runs:
+# - caddy: HTTPS for the website and the API (automatic Let's Encrypt certificates)
+# - api:   the NestJS API with the background jobs inside it (RUN_WORKER_IN_API)
+# - web:   the Next.js website
+# - clamav: malware scanning for examiner uploads
+# The database is Supabase (Mumbai) and files are in S3; nothing stateful lives here except
+# Caddy's certificates and ClamAV's signatures.
+#
+# Run from the repository root:
+#   docker compose --env-file deploy/oracle/.env.server -f deploy/oracle/compose.yaml up -d --build
+name: makemeprepare
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      API_HOST: ${API_HOST}
+      WEB_HOST: ${WEB_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api, web]
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file: .env.server
+    environment:
+      NODE_ENV: production
+      API_PORT: '3001'
+      RUN_WORKER_IN_API: 'true'
+      # Caddy is the one proxy in front, so rate limits see the visitor's real address.
+      TRUST_PROXY_HOPS: '1'
+      DATABASE_CA_CERT_PATH: /app/certs/supabase-ca.crt
+      ANTIVIRUS_HOST: clamav
+      ANTIVIRUS_PORT: '3310'
+    volumes:
+      - ../../.github/certs/supabase-prod-ca-2021.crt:/app/certs/supabase-ca.crt:ro
+    mem_limit: 2g
+    depends_on:
+      clamav: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3001/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://${API_HOST}/v1
+        NEXT_PUBLIC_SITE_URL: https://${WEB_HOST}
+        NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY}
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID}
+        NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID}
+        NEXT_PUBLIC_POSTHOG_KEY: ${NEXT_PUBLIC_POSTHOG_KEY:-}
+        NEXT_PUBLIC_POSTHOG_HOST: ${NEXT_PUBLIC_POSTHOG_HOST:-}
+    restart: unless-stopped
+    environment:
+      PORT: '3000'
+      # Page rendering reads the API inside the server network, identified so it is not rate-limited as one visitor.
+      API_BASE_URL: http://api:3001/v1
+      API_INTERNAL_TOKEN: ${INTERNAL_CALLER_TOKEN}
+      # Staging stays out of search engines.
+      SITE_INDEXABLE: 'false'
+    mem_limit: 1g
+    depends_on: [api]
+
+  clamav:
+    # The Debian build is the official ClamAV image published for ARM (the Alpine tags are x86 only).
+    image: clamav/clamav:1.5.5-debian@sha256:486d0e5f2f54efe773304043ea26b74b1e4d64d7d22c54b32e596ad3634c58fd
+    restart: unless-stopped
+    volumes:
+      - clamav-data:/var/lib/clamav
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z -w 2 127.0.0.1 3310']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 5m
+
+volumes:
+  caddy-data:
+  caddy-config:
+  clamav-data:

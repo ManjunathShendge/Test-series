@@ -9,11 +9,20 @@ export interface ObjectUploadIntent {
   expiresAt: Date;
 }
 
+/**
+ * Buckets keep short logical names in the database ('question-assets', 'examiner-kyc'). S3 bucket
+ * names are global across all AWS accounts, so STORAGE_BUCKET_PREFIX (for example
+ * 'mmp-staging-') is added to the real name; MinIO locally needs none.
+ */
 export class ObjectStorage {
   private readonly client: Client | null;
   private readonly signingClient: Client | null;
+  private readonly prefix: string;
+  private readonly region: string;
 
   constructor(env: Environment) {
+    this.prefix = env.STORAGE_BUCKET_PREFIX ?? '';
+    this.region = env.STORAGE_REGION ?? 'us-east-1';
     if (env.STORAGE_ACCESS_KEY && env.STORAGE_SECRET_KEY && env.STORAGE_ENDPOINT) {
       const options: ConstructorParameters<typeof Client>[0] = {
         endPoint: env.STORAGE_ENDPOINT,
@@ -58,12 +67,13 @@ export class ObjectStorage {
   ): Promise<ObjectUploadIntent> {
     if (!this.client || !this.signingClient)
       throw new Error('Object-storage credentials are not configured');
-    const exists = await this.client.bucketExists(bucket);
+    const real = this.real(bucket);
+    const exists = await this.client.bucketExists(real);
     if (!exists) {
       try {
-        await this.client.makeBucket(bucket, 'us-east-1');
+        await this.client.makeBucket(real, this.region);
       } catch (error) {
-        if (!(await this.client.bucketExists(bucket))) throw error;
+        if (!(await this.client.bucketExists(real))) throw error;
       }
     }
     const safeName =
@@ -73,7 +83,7 @@ export class ObjectStorage {
         .slice(0, 255) || 'file';
     const objectKey = `${ownerId}/${assetId}/${safeName}`;
     const expiresSeconds = 15 * 60;
-    const url = await this.signingClient.presignedPutObject(bucket, objectKey, expiresSeconds);
+    const url = await this.signingClient.presignedPutObject(real, objectKey, expiresSeconds);
     return {
       bucket,
       objectKey,
@@ -84,7 +94,7 @@ export class ObjectStorage {
 
   async stat(bucket: string, objectKey: string): Promise<{ size: number; etag: string }> {
     if (!this.client) throw new Error('Object-storage credentials are not configured');
-    const result = await this.client.statObject(bucket, objectKey);
+    const result = await this.client.statObject(this.real(bucket), objectKey);
     return { size: result.size, etag: result.etag };
   }
 
@@ -94,7 +104,7 @@ export class ObjectStorage {
     maxBytes: number,
   ): Promise<{ bytes: Buffer; sha256: string }> {
     if (!this.client) throw new Error('Object-storage credentials are not configured');
-    const stream = await this.client.getObject(bucket, objectKey);
+    const stream = await this.client.getObject(this.real(bucket), objectKey);
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of stream) {
@@ -117,14 +127,14 @@ export class ObjectStorage {
     mimeType: string,
   ): Promise<void> {
     if (!this.client) throw new Error('Object-storage credentials are not configured');
-    await this.client.putObject(bucket, objectKey, bytes, bytes.length, {
+    await this.client.putObject(this.real(bucket), objectKey, bytes, bytes.length, {
       'Content-Type': mimeType,
     });
   }
 
   async remove(bucket: string, objectKey: string): Promise<void> {
     if (!this.client) throw new Error('Object-storage credentials are not configured');
-    await this.client.removeObject(bucket, objectKey);
+    await this.client.removeObject(this.real(bucket), objectKey);
   }
 
   async presignedDownload(
@@ -135,7 +145,7 @@ export class ObjectStorage {
     if (!this.signingClient) throw new Error('Object-storage credentials are not configured');
     const expiresSeconds = 5 * 60;
     const safeFilename = filename.replace(/[\r\n"\\]/g, '_').slice(0, 200) || 'document';
-    const url = await this.signingClient.presignedGetObject(bucket, objectKey, expiresSeconds, {
+    const url = await this.signingClient.presignedGetObject(this.real(bucket), objectKey, expiresSeconds, {
       'response-content-type': 'application/octet-stream',
       'response-content-disposition': `attachment; filename="${safeFilename}"`,
       'response-cache-control': 'no-store',
@@ -151,11 +161,16 @@ export class ObjectStorage {
   ): Promise<{ url: string; expiresAt: Date }> {
     if (!this.signingClient) throw new Error('Object-storage credentials are not configured');
     const expiresSeconds = 5 * 60;
-    const url = await this.signingClient.presignedGetObject(bucket, objectKey, expiresSeconds, {
+    const url = await this.signingClient.presignedGetObject(this.real(bucket), objectKey, expiresSeconds, {
       'response-content-type': mimeType,
       'response-content-disposition': 'inline',
       'response-cache-control': 'private, no-store',
     });
     return { url, expiresAt: new Date(Date.now() + expiresSeconds * 1000) };
+  }
+
+  /** The real bucket name for a logical one. */
+  private real(bucket: string): string {
+    return `${this.prefix}${bucket}`;
   }
 }

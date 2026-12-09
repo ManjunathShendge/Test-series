@@ -1,6 +1,6 @@
 # Project status
 
-Date: 25 November 2026.
+Date: 9 December 2026.
 
 ## Completed
 
@@ -20,9 +20,23 @@ Built and on `main` (CI green: lint, typecheck, unit, database and API integrati
 - Admin (web): catalogue moderation, CMS banners, reports with CSV, audit log, money, students, QC settings.
 - Platform: worker with outbox jobs; every provider optional and switched on by its env key (HANDOVER); start-up key checks; rate limits and security headers; per-row database rules.
 
-Open (see HANDOVER and LAUNCH_CHECKLIST): confirm in the Supabase dashboard that the Data API is disabled; M3 browser acceptance (synthetic test sign-in); server-side store purchase verification after the store product decision; Sign in with Apple; owner decisions O01-O12; legal and CA review; production hosting, backups, monitoring, load test and closed beta.
+Open (see HANDOVER and LAUNCH_CHECKLIST): confirm in the Supabase dashboard that the Data API is disabled; M3 browser acceptance (synthetic test sign-in); server-side store purchase verification after the store product decision; Sign in with Apple; owner decisions O01-O12; legal and CA review; first staging deploy on Oracle (`deploy/oracle/README.md`, owner steps); production hosting, backups, monitoring, load test and closed beta.
 
 ## Log
+
+## 9 December 2026: staging moves to an Oracle Cloud ARM server
+- Owner decisions recorded as DECISIONS H1-H5: staging on one Oracle Always Free ARM server, uploaded files stay in S3 Mumbai, email through Resend over SMTP, sign-in stays Firebase.
+- `deploy/aws/` became `deploy/oracle/` (history kept; the EC2 plan was never deployed): Ubuntu 24.04 ARM setup script (opens ports 80/443 in the server firewall, updates, fail2ban, Docker from Docker's repository), deploy script creating the S3 buckets through a pinned AWS CLI image, roomier memory limits, click-by-click README (account upgrade and budget alert, server, network rules, fixed IP, S3 key, settings, deploy, Firebase domain, boot-volume backup).
+- ClamAV: the pinned 1.4.3 image is x86 only; staging uses the official `1.5.5-debian` image (digest pinned). Local and CI compose unchanged.
+- `.env.example`, HANDOVER and INFRA name Resend and the staging host.
+- Checks: API and website images built for linux/arm64 (emulated); the ARM API loads all modules and stops only at the settings check; the ARM website serves a page (200); ARM ClamAV detects the EICAR test file and passes a clean file; compose file validates; scripts pass `bash -n`. Not yet run on a real Oracle server.
+
+## 25 November 2026: single-server staging hosting on AWS
+- API can run the background jobs itself (`RUN_WORKER_IN_API=true`): worker setup moved to `jobs/background.ts`, shared by `worker.ts` and the API, so hosts with one web service need no separate worker.
+- Object storage: optional `STORAGE_BUCKET_PREFIX` (S3 bucket names are global) and buckets created in `STORAGE_REGION`; logical bucket names in the database are unchanged.
+- Website image takes all public build values (Firebase web config, site address, PostHog).
+- `deploy/aws/`: compose file (Caddy HTTPS, API with jobs, website, ClamAV), one-time `setup.sh`, `deploy.sh` (private S3 buckets with upload CORS, build, start, readiness wait), `make-server-env.mjs` (writes the gitignored server settings from local `.env` files without printing them) and a click-by-click README. Staging uses a clearly labelled placeholder examiner agreement.
+- Checks: API starts with jobs inside and passes readiness; generated server settings pass the API's staging validation; Docker validates the compose file.
 
 ## 25 November 2026: staging migrated, AI adapter fixed for current models, CI actions updated
 - Supabase staging: migrations 009-026 applied in one transaction with verified TLS (it was at 008). Checked afterwards: schema version 26, API and worker roles pass readiness, every table has row-level security, the new device rules are active, existing staging data intact (4 profiles, 3 exams, 11 tests), Supabase `anon`/`authenticated` have no table access. They can execute functions granted to PUBLIC: extension helpers, trigger functions, Supabase's own `rls_auto_enable` and `has_role` (false without a signed-in app user); every sensitive function is revoked from PUBLIC in its migration.
