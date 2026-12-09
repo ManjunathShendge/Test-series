@@ -6,16 +6,15 @@ Addresses use the free `sslip.io` names built from the server's IP (`https://app
 
 ## 1. Account and server (Oracle Cloud console)
 
-1. Sign up at cloud.oracle.com with home region **India West (Mumbai)**. The home region cannot be changed later.
-2. Upgrade the account: **Billing & Cost Management > Upgrade and Manage Payment > Pay As You Go**. Always Free resources stay free; the upgrade stops Oracle reclaiming an idle free server and makes free ARM capacity easier to get. Then **Billing & Cost Management > Budgets > Create Budget** with a small amount (for example USD 1) and your email, so any charge is reported at once.
-3. **Compute > Instances > Create instance**.
-4. Name: `makemeprepare-staging`.
-5. Image: **Change image > Ubuntu > Canonical Ubuntu 24.04** (not Minimal).
-6. Shape: **Change shape > Ampere > VM.Standard.A1.Flex**, **2 OCPUs**, **12 GB memory** (half of the free allowance).
-7. Networking: **Create new virtual cloud network** and **Create new public subnet**; keep **Automatically assign public IPv4 address** on.
-8. SSH keys: **Generate a key pair for me > Save private key**. Keep the file safe; it is the only way in.
-9. Boot volume: keep the default (about 47 GB; 200 GB is free in total).
-10. **Create**. If it says **Out of capacity**, try again later; this is common for free ARM servers and passes.
+1. Sign up at cloud.oracle.com with home region **India West (Mumbai)**. The home region cannot be changed later. Stay on the free account; no upgrade is needed.
+2. **Compute > Instances > Create instance**.
+3. Name: `makemeprepare-staging`.
+4. Image: **Change image > Ubuntu > Canonical Ubuntu 24.04** (not Minimal).
+5. Shape: **Change shape > Ampere > VM.Standard.A1.Flex**, **2 OCPUs**, **12 GB memory** (half of the free allowance).
+6. Networking: **Create new virtual cloud network** and **Create new public subnet**; keep **Automatically assign public IPv4 address** on.
+7. SSH keys: **Generate a key pair for me > Save private key**. Keep the file safe; it is the only way in.
+8. Boot volume: keep the default (about 47 GB; 200 GB is free in total).
+9. **Create**. If it says **Out of capacity**, try again later; this is common for free ARM servers and passes.
 
 ## 2. Network: open the web ports and fix the address
 
@@ -103,6 +102,10 @@ Firebase console > Authentication > Settings > **Authorized domains** > add `app
 ## Updates
 
 After new code is pushed to `main`, run `sudo /opt/makemeprepare/deploy/oracle/deploy.sh` again. To add a provider key (email, analytics, AI, payments), add it to `.env.server` (names in `.env.example`) and run the same command.
+
+## If the server stops
+
+On a free account Oracle may stop a server that has been almost unused for a week. Oracle console > Compute > Instances > the server > **Start**. The site comes back on its own a few minutes later (every service restarts with the server). If the server was removed instead, create a new one (steps 1-3, attach the same reserved IP) and run steps 5-6 again; all data is in Supabase and S3.
 
 ## Backups
 
