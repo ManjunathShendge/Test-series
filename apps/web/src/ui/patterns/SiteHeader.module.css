@@ -92,6 +92,43 @@
   min-height: 42px;
   padding: 0 20px;
 }
+/* Signed in: the account is the user's own photo (or initials), a 42px circle in the segment. */
+.avatarLink {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  transition: box-shadow var(--dur-base) var(--ease-out);
+}
+.avatarLink:hover {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.9);
+}
+.avatarLink:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.avatarImg,
+.avatarInitials {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+}
+.avatarImg {
+  display: block;
+  object-fit: cover;
+}
+.avatarInitials {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, var(--navy-700), var(--brand));
+  color: var(--white);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
 .menuButton {
   display: none;
   place-items: center;

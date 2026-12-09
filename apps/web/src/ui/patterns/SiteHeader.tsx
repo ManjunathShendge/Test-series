@@ -3,7 +3,8 @@
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { AUTH_HINT_EVENT, getSignedInHint } from '@/lib/storage/device';
+import { initials } from '@/features/catalogue/format';
+import { AUTH_HINT_EVENT, getProfileHint, getSignedInHint, type ProfileHint } from '@/lib/storage/device';
 import { Logo } from '@/ui/primitives/Logo';
 import styles from './SiteHeader.module.css';
 
@@ -32,9 +33,13 @@ export function SiteHeader({ overHero = true }: { overHero?: boolean }) {
   const [open, setOpen] = useState(false);
   // UI hint only (set by the sign-in flow); read after mount so server and client HTML match.
   const [signedIn, setSignedIn] = useState(false);
+  const [profile, setProfile] = useState<ProfileHint | null>(null);
 
   useEffect(() => {
-    const sync = () => setSignedIn(getSignedInHint());
+    const sync = () => {
+      setSignedIn(getSignedInHint());
+      setProfile(getProfileHint());
+    };
     sync();
     window.addEventListener(AUTH_HINT_EVENT, sync);
     window.addEventListener('storage', sync);
@@ -74,8 +79,8 @@ export function SiteHeader({ overHero = true }: { overHero?: boolean }) {
             {/* Log in and Start free share one glass segment, as in the owner's nav reference. */}
             <div className={styles.segment}>
               {signedIn ? (
-                <Link href="/account" className={`btn btn-primary ${styles.segPrimary}`}>
-                  My account
+                <Link href="/account" className={styles.avatarLink} aria-label={profile ? `My account (${profile.name})` : 'My account'} title={profile?.name ?? 'My account'}>
+                  <ProfileAvatar profile={profile} />
                 </Link>
               ) : (
                 <>
@@ -139,3 +144,29 @@ export function SiteHeader({ overHero = true }: { overHero?: boolean }) {
     </header>
   );
 }
+
+/** The signed-in user's photo, or their initials when there is none or it fails to load. */
+function ProfileAvatar({ profile }: { profile: ProfileHint | null }) {
+  const [failed, setFailed] = useState(false);
+  const photo = profile?.photoUrl && !failed ? profile.photoUrl : null;
+  useEffect(() => setFailed(false), [profile?.photoUrl]);
+  if (photo)
+    return (
+      // A plain img: Google photo URLs are external and need no optimisation; no-referrer keeps them loading.
+      <img src={photo} alt="" width={40} height={40} className={styles.avatarImg} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    );
+  return (
+    <span className={styles.avatarInitials} aria-hidden="true">
+      {profile ? initials(profile.name) : <UserGlyph />}
+    </span>
+  );
+}
+
+function UserGlyph() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+    </svg>
+  );
+}
+
