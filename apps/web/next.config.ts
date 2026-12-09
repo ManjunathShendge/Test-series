@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   // build; transpiling here keeps a single engine implementation across clients.
   transpilePackages: ['@exam-prep/contracts', '@exam-prep/engine'],
   poweredByHeader: false,
+  // Only small local brand PNGs use next/image (uploads use signed URLs, never the optimizer).
+  // Served as-is: the optimizer route (/_next/image) is not reachable under Vercel Services
+  // (404 on 10 December 2026), and these files need no resizing.
+  images: { unoptimized: true },
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
   // The browser acceptance run (test/e2e/run.mjs) builds into its own folder with its own
   // tsconfig, so it never replaces a developer's build or edits the tracked tsconfig.
