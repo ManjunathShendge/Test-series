@@ -14,6 +14,7 @@
   "files": [
     "dist",
     "migrations/postgres",
+    "local",
     "scripts",
     "seeds"
   ],
@@ -28,7 +29,7 @@
     "seed:demo": "pnpm build && node --env-file-if-exists=../../.env seeds/demo-catalogue.mjs",
     "test:int": "node --env-file-if-exists=../../.env --test test/integration/*.test.mjs",
     "bootstrap-super-admin": "pnpm build && node --env-file-if-exists=../../.env scripts/bootstrap-super-admin.mjs",
-    "provision-roles": "pnpm build && node scripts/provision-roles.mjs",
+    "provision-roles": "pnpm build && node --env-file-if-exists=../../.env scripts/provision-roles.mjs",
     "provision-keepalive-role": "pnpm build && node scripts/provision-keepalive-role.mjs"
   },
   "dependencies": {

@@ -9,6 +9,8 @@ export type Queryable = Pick<pg.Pool, 'query'>;
 export interface DatabaseOptions {
   /** PEM CA certificate path; when set, TLS is required and the server certificate verified. */
   caCertPath?: string | undefined;
+  /** PEM CA certificate contents; used when no path is given (serverless hosts without files). */
+  caCert?: string | undefined;
   max?: number;
   connectionTimeoutMillis?: number;
 }
@@ -19,13 +21,12 @@ export interface DatabaseOptions {
  */
 export function createDatabase(url: string, options: DatabaseOptions = {}): Database {
   if (!/^postgres(ql)?:\/\//.test(url)) throw new Error('Database URL must be a postgresql:// URL');
+  const ca = options.caCertPath ? readFileSync(options.caCertPath, 'utf8') : options.caCert;
   const pool = new pg.Pool({
     connectionString: url,
     max: options.max ?? 10,
     connectionTimeoutMillis: options.connectionTimeoutMillis ?? 5000,
-    ...(options.caCertPath
-      ? { ssl: { ca: readFileSync(options.caCertPath, 'utf8'), rejectUnauthorized: true } }
-      : {}),
+    ...(ca ? { ssl: { ca, rejectUnauthorized: true } } : {}),
   });
   // An idle client losing its connection must not crash the process; the next query reconnects.
   pool.on('error', () => {});

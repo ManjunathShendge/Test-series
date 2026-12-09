@@ -40,7 +40,21 @@ const schema = z
     DATABASE_URL: databaseUrl,
     // Worker uses a session-mode connection (Supabase session pooler); defaults to DATABASE_URL.
     WORKER_DATABASE_URL: databaseUrl.optional(),
-    DATABASE_CA_CERT_PATH: z.string().min(1).optional(),
+    DATABASE_CA_CERT_PATH: blankAsUnset(z.string().min(1).optional()),
+    // The same CA certificate as PEM text, for hosts without a file system (Vercel). Escaped
+    // "\n" sequences are accepted for single-line secret stores.
+    DATABASE_CA_CERT: blankAsUnset(
+      z
+        .string()
+        .trim()
+        .transform((v) => v.replace(/\\n/g, '\n'))
+        .pipe(z.string().regex(/-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----/, 'Expected a PEM certificate'))
+        .optional(),
+    ),
+    // Connections per API instance. Serverless hosts run many small instances: keep it low there.
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+    // Bearer secret for the job-run endpoint called by Supabase pg_cron or Vercel Cron.
+    CRON_SECRET: blankAsUnset(z.string().trim().min(32).optional()),
     // Firebase ID tokens must be issued for this project (issuer and audience).
     FIREBASE_PROJECT_ID: z.string().regex(/^[a-z0-9-]{4,40}$/),
     // Test-only public JWKS (JSON) used instead of Google's keys, so integration and smoke
@@ -59,7 +73,7 @@ const schema = z
     STORAGE_ACCESS_KEY: z.string().trim().min(1).optional(),
     STORAGE_SECRET_KEY: z.string().trim().min(1).optional(),
     STORAGE_REGION: z.string().trim().min(1).optional(),
-    // Added to every real bucket name; S3 names are global, so use something unique like 'mmp-staging-'.
+    // Added to every real bucket name so environments can share one storage account, e.g. 'mmp-staging-'.
     STORAGE_BUCKET_PREFIX: blankAsUnset(z.string().trim().regex(/^[a-z0-9][a-z0-9-]{1,40}-$/, 'Lowercase letters, digits and hyphens, ending with a hyphen').optional()),
     ANTIVIRUS_HOST: z.string().trim().min(1).optional(),
     ANTIVIRUS_PORT: z.coerce.number().int().min(1).max(65535).optional(),
@@ -77,7 +91,7 @@ const schema = z
     SELLER_ADDRESS: blankAsUnset(z.string().trim().min(5).max(400).optional()),
     SUPPORT_EMAIL: blankAsUnset(z.email().optional()),
     // Notifications (docs/NOTIFICATIONS.md). Unset providers are skipped and logged, never fatal.
-    // smtp://user:pass@host:587 or smtps://...:465 (Amazon SES SMTP works the same way).
+    // smtp://user:pass@host:587 or smtps://...:465 (Resend SMTP or any SMTP provider).
     EMAIL_SMTP_URL: blankAsUnset(z.string().trim().regex(/^smtps?:\/\//).optional()),
     EMAIL_FROM: blankAsUnset(z.string().trim().min(3).max(200).optional()),
     // Optional Expo access token when "enhanced push security" is on for the Expo project.
@@ -127,43 +141,32 @@ const schema = z
         message: 'Test signing keys are only allowed when NODE_ENV and APP_ENV are test',
       });
     }
-    if (['staging', 'production'].includes(env.APP_ENV) && !env.DATABASE_CA_CERT_PATH) {
+    if (['staging', 'production'].includes(env.APP_ENV) && !env.DATABASE_CA_CERT_PATH && !env.DATABASE_CA_CERT) {
       ctx.addIssue({
         code: 'custom',
         path: ['DATABASE_CA_CERT_PATH'],
         message: 'Deployed environments require verified database TLS',
       });
     }
+    // Object storage and the malware scanner are optional at startup: without them every upload
+    // is refused (fail closed), and the rest of the API keeps working. Half-set storage is an error.
+    const storageKeys = ['STORAGE_ENDPOINT', 'STORAGE_ACCESS_KEY', 'STORAGE_SECRET_KEY'] as const;
+    const storageSet = storageKeys.filter((key) => env[key]);
+    if (storageSet.length > 0 && storageSet.length < storageKeys.length)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_ENDPOINT'],
+        message: 'Set STORAGE_ENDPOINT, STORAGE_ACCESS_KEY and STORAGE_SECRET_KEY together, or none',
+      });
+    if (Boolean(env.ANTIVIRUS_HOST) !== Boolean(env.ANTIVIRUS_PORT))
+      ctx.addIssue({ code: 'custom', path: ['ANTIVIRUS_HOST'], message: 'Set both ANTIVIRUS_HOST and ANTIVIRUS_PORT, or neither' });
     if (['staging', 'production'].includes(env.APP_ENV)) {
-      for (const path of ['STORAGE_ENDPOINT', 'STORAGE_ACCESS_KEY', 'STORAGE_SECRET_KEY']) {
-        if (!env[path as keyof typeof env]) {
-          ctx.addIssue({
-            code: 'custom',
-            path: [path],
-            message: 'Deployed environments require object-storage credentials',
-          });
-        }
-      }
-      if (!env.STORAGE_PUBLIC_ENDPOINT) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['STORAGE_PUBLIC_ENDPOINT'],
-          message: 'Deployed examiner uploads require a browser-reachable object-storage endpoint',
-        });
-      }
       if (!env.EXAMINER_AGREEMENT_VERSION || !env.EXAMINER_AGREEMENT_TEXT) {
         ctx.addIssue({
           code: 'custom',
           path: ['EXAMINER_AGREEMENT_VERSION'],
           message:
             'Deployed environments require owner-approved examiner agreement text and version',
-        });
-      }
-      if (!env.ANTIVIRUS_HOST || !env.ANTIVIRUS_PORT) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['ANTIVIRUS_HOST'],
-          message: 'Deployed environments require a malware scanner host and port',
         });
       }
     }

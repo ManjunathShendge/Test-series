@@ -21,7 +21,11 @@ export class DatabaseLifecycle implements OnApplicationShutdown {
       provide: DATABASE,
       inject: [ENVIRONMENT],
       useFactory: (env: ReturnType<typeof parseEnvironment>) =>
-        createDatabase(env.DATABASE_URL, { caCertPath: env.DATABASE_CA_CERT_PATH }),
+        createDatabase(env.DATABASE_URL, {
+          caCertPath: env.DATABASE_CA_CERT_PATH,
+          caCert: env.DATABASE_CA_CERT,
+          max: env.DATABASE_POOL_MAX,
+        }),
     },
     DatabaseLifecycle,
   ],

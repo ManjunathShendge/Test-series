@@ -27,7 +27,8 @@ export class PublishScheduler implements OnApplicationBootstrap, OnApplicationSh
     if (this.timer) clearInterval(this.timer);
   }
 
-  private async tick(): Promise<void> {
+  /** One pass; also called by the serverless job endpoint, where timers are not reliable. */
+  async tick(): Promise<void> {
     if (this.running) return;
     this.running = true;
     try {

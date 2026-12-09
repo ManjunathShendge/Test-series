@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 import { createDatabase } from '../../dist/index.js';
 import { migrateDatabase } from '../../dist/migrate.js';
 
-// Real PostgreSQL (pnpm services:up). Missing configuration fails rather than skips.
+// A disposable PostgreSQL only (never a Supabase project with data); not run in CI (DECISIONS H7). Missing configuration fails rather than skips.
 const adminUrl = process.env.MIGRATION_DATABASE_URL;
 const appUrl = process.env.DATABASE_URL;
 const workerUrl = process.env.WORKER_DATABASE_URL;
 assert.ok(adminUrl && appUrl && workerUrl, 'MIGRATION_DATABASE_URL, DATABASE_URL and WORKER_DATABASE_URL are required; run pnpm setup');
-const grants = readFileSync(new URL('../../../../docker/postgres/init/002-grants.sql', import.meta.url), 'utf8');
+const grants = readFileSync(new URL('../../local/002-grants.sql', import.meta.url), 'utf8');
 const withDatabase = (url, name) => { const u = new URL(url); u.pathname = `/${name}`; return u.href; };
 
-/** Isolated, migrated database per test with the same role grants as local Docker. */
+/** Isolated, migrated database per test with the same role grants as local development. */
 export async function fixture(t) {
   const name = `exam_test_${randomBytes(6).toString('hex')}`;
   const admin = createDatabase(adminUrl, { max: 1 });

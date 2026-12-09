@@ -2,7 +2,9 @@
 
 Authority: [decisions](DECISIONS.md); scope: [requirements](REQUIREMENTS.md). Proposed implementation, not deployed infrastructure.
 
-> **Storage (18 November 2026):** PostgreSQL on Supabase (Mumbai), accessed with `pg` and a PostgreSQL job table instead of Prisma and pg-boss; see "PostgreSQL on Supabase" in [DECISIONS](DECISIONS.md). Where this document names pg-boss, read the job table; object storage is still to be chosen. API compute hosting is still undecided (spike S3).
+> **Storage (18 November 2026):** PostgreSQL on Supabase (Mumbai), accessed with `pg` and a PostgreSQL job table instead of Prisma and pg-boss; see "PostgreSQL on Supabase" in [DECISIONS](DECISIONS.md). Where this document names pg-boss, read the job table.
+
+> **Hosting (9 December 2026):** One Vercel project: website service at `/`, API service (one Vercel Function) at `/api`, connected by a service binding; Supabase Mumbai for the database, jobs in bounded passes every minute triggered by Supabase pg_cron; no Docker (DECISIONS H6-H12, [VERCEL](VERCEL.md)). Object storage: S3-compatible, Cloudflare R2 proposed.
 
 ## Deployment shape
 
@@ -11,8 +13,8 @@ flowchart LR
   W[Next.js student and staff web] --> A[NestJS API]
   M[Expo Android and iOS] --> A
   A --> P[(PostgreSQL)]
-  J[Worker and outbox dispatcher] --> P
-  A --> S[Private S3 storage]
+  J[Job passes: scheduled call or worker] --> P
+  A --> S[Private S3-compatible storage]
   J --> S
   W --> R[Razorpay web checkout]
   M --> B[Apple and Play billing]

@@ -7,6 +7,7 @@ import { createBackground } from './jobs/background.js';
 const env = parseEnvironment(process.env);
 const database = createDatabase(env.WORKER_DATABASE_URL ?? env.DATABASE_URL, {
   caCertPath: env.DATABASE_CA_CERT_PATH,
+  caCert: env.DATABASE_CA_CERT,
   max: 4,
 });
 

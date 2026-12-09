@@ -108,14 +108,8 @@ export class AuthoringService {
     @Inject(ENVIRONMENT) private readonly env: Environment,
   ) {
     this.storage = new ObjectStorage(this.env);
-    // Local/test default to the Compose scanner (pnpm services:up), as storage does, so an
-    // older .env without these keys does not silently refuse every upload. Deployed
-    // environments must configure them (config/env.ts).
-    const localScanner = this.env.APP_ENV === 'local' || this.env.APP_ENV === 'test';
-    this.scanner = new ClamAvScanner(
-      this.env.ANTIVIRUS_HOST ?? (localScanner ? '127.0.0.1' : undefined),
-      this.env.ANTIVIRUS_PORT ?? (localScanner ? 13310 : undefined),
-    );
+    // Without ANTIVIRUS_HOST/PORT every scan rejects, so uploads are refused (fail closed).
+    this.scanner = new ClamAvScanner(this.env.ANTIVIRUS_HOST, this.env.ANTIVIRUS_PORT);
   }
 
   async authoringOptions(identity: VerifiedIdentity): Promise<ExaminerAuthoringOptions> {

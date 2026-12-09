@@ -28,8 +28,8 @@ Restore into isolated environment, verify schema/object versions and record coun
 
 ## Job queue (worker)
 
-All background work (notifications, analytics, deletions, AI checks) is rows in `jobs`. Health: worker `GET /health/ready` on `WORKER_PORT`.
-- Backlog: `SELECT kind, status, count(*), min(available_at) FROM jobs GROUP BY 1, 2;` Pending rows far in the past mean the worker is down or stuck; restart it (leases expire and other workers pick the job up).
+All background work (notifications, analytics, deletions, AI checks) is rows in `jobs`. On Vercel there is no worker process: Supabase pg_cron calls `/api/v1/internal/jobs/run` every minute (VERCEL.md); check it with `select status_code, content from net._http_response order by created desc limit 5;` and the API's Vercel runtime logs. Locally the worker's health is `GET /health/ready` on `WORKER_PORT`.
+- Backlog: `SELECT kind, status, count(*), min(available_at) FROM jobs GROUP BY 1, 2;` Pending rows far in the past mean the scheduled call is failing (wrong `CRON_SECRET`, cron job disabled, API down) or a worker is stuck; fix the trigger (leases expire and the next pass picks the job up).
 - Failed jobs stay for inspection: `SELECT id, kind, deduplication_key, attempts, available_at FROM jobs WHERE status = 'failed' ORDER BY available_at DESC LIMIT 50;` The reason is in the worker log line `job <kind> <id> attempt <n> failed: ...`. After fixing the cause, retry one with `UPDATE jobs SET status = 'pending', attempts = 0, available_at = NOW() WHERE id = ...;` Handlers are idempotent.
 
 ## Notifications not arriving
@@ -42,11 +42,11 @@ Requests finalize after 7 days by the hourly `account.finalize_deletions` job. I
 
 ## AI checks
 
-Turn AI off fast by clearing `LLM_API_KEY` on the worker and restarting it, or per exam on the admin exam page. Spend: `SELECT * FROM ai_spend_months ORDER BY month DESC;` Reviews continue without AI; nothing waits on it.
+Turn AI off fast by clearing `LLM_API_KEY` in the Vercel project's environment variables and redeploying, or per exam on the admin exam page. Spend: `SELECT * FROM ai_spend_months ORDER BY month DESC;` Reviews continue without AI; nothing waits on it.
 
 ## Scheduled publishing
 
-The API publishes approved tests at their scheduled time every minute (several API instances are safe). A test that did not go live: check its status is `scheduled` and `scheduled_publish_at` has passed, then look for "Scheduled publishing check failed" in API logs.
+The API publishes approved tests at their scheduled time every minute, from the scheduled job call on Vercel (several instances are safe). A test that did not go live: check its status is `scheduled` and `scheduled_publish_at` has passed, then look for "Scheduled publishing check failed" in API logs and check the scheduled job call is succeeding.
 
 ## Routine cadence
 

@@ -1,19 +1,22 @@
 # Infrastructure and deployment
 
-> **Storage (18 November 2026):** PostgreSQL on Supabase (Mumbai), accessed with `pg` and a PostgreSQL job table instead of Prisma and pg-boss; see "PostgreSQL on Supabase" in [DECISIONS](DECISIONS.md). Where this document names pg-boss, read the job table; object storage is still to be chosen. API compute hosting for production is still undecided (spike S3); staging runs on one Oracle Cloud ARM server (DECISIONS H1, `deploy/oracle/`).
+> **Storage (18 November 2026):** PostgreSQL on Supabase (Mumbai), accessed with `pg` and a PostgreSQL job table instead of Prisma and pg-boss; see "PostgreSQL on Supabase" in [DECISIONS](DECISIONS.md). Where this document names pg-boss, read the job table.
 
-Local -> isolated staging -> production. Prefer India-region compute/Postgres/private objects (PRD: AWS Mumbai). Free-tier candidates in requirement.text are historical suggestions, not verified current offers. Do not assume they cover a 500-student beta or any paid/live test workload. Validate region, commercial terms, capacity, backup/PITR, egress and actual bill before selection.
+> **Hosting (9 December 2026):** website and API on one Vercel project with two services (Pro, Mumbai `bom1`, root `vercel.json`), database on Supabase Mumbai, no Docker, no Oracle or AWS (DECISIONS H6-H12). Background jobs run in bounded passes every minute, triggered by Supabase pg_cron. Object storage proposal: Cloudflare R2 (H10, owner to confirm). Malware scanning for uploads is an open decision (H11). Steps: [VERCEL](VERCEL.md).
+
+Local -> isolated staging -> production. Prefer India-region compute/Postgres/private objects (the PRD named AWS Mumbai; the owner replaced it with Vercel `bom1` and Supabase Mumbai). Free-tier candidates in requirement.text are historical suggestions, not verified current offers. Do not assume they cover a 500-student beta or any paid/live test workload. Validate region, commercial terms, capacity, backup/PITR, egress and actual bill before selection.
 
 ## Services
 
 | Component | Development | Production direction |
 |---|---|---|
-| API/worker/web | Compose/local processes | Always-on container host; worker independently restartable |
-| PostgreSQL | Container/extensions | Managed India-region Postgres, PITR, monitored connection budget |
-| Objects | MinIO | S3-compatible private India-region bucket, signed access, versioning |
+| API/worker/web | Local Node processes (`pnpm dev`) | Vercel Functions (API) and Vercel Next.js (web), Mumbai; jobs in bounded passes every minute |
+| PostgreSQL | Separate Supabase dev project | Supabase Mumbai, transaction pooler for the API, PITR on a paid plan, monitored connection budget |
+| Objects | Optional development bucket | S3-compatible private bucket with signed access and CORS (R2 proposed, H10) |
+| Malware scan | Optional local ClamAV | Open decision (H11); uploads refused until configured |
 | Auth | Firebase emulator | Separate Firebase project; review provider data location |
 | Billing | Fake + provider sandboxes | Razorpay live, Apple/Play production after launch gates |
-| Push/email | Fake + Mailpit | Expo push; SES or approved email adapter |
+| Push/email | Unset providers are skipped | Expo push; Resend over SMTP (H3) |
 | AI | Fake/disabled | Approved small-model provider, terms/cost gate |
 | Telemetry/builds | Local output | Sentry/PostHog and EAS after privacy/budget review |
 
@@ -21,13 +24,13 @@ Core India hosting does not imply Firebase, push, analytics, CDN or LLM processi
 
 ## CI and release
 
-CI installs locked dependencies, runs lint/typecheck/unit tests, Postgres integration/migration tests, builds packages/apps and checks forbidden public secrets/key leakage. Generate artifacts once, tag image by commit SHA and retain previous release. PR preview uses fake/sandbox providers, no production data.
+CI installs locked dependencies, runs lint/typecheck/unit tests, Postgres integration/migration tests, builds packages/apps and checks forbidden public secrets/key leakage. Vercel builds each commit once and keeps every deployment, so Instant Rollback returns to the previous one. PR previews use fake/sandbox providers, no production data.
 
-Production deployment: verify backup and migration plan -> run backward-compatible migration with migration role -> deploy worker/API/web images -> readiness + smoke -> monitor. Use expand/backfill/contract migrations across releases; rollback image only if compatible. No destructive down migration as routine recovery. Store apps have independent release cadence; API supports current and previous supported clients and versioned event schemas.
+Production deployment: verify backup and migration plan -> run backward-compatible migration with migration role -> deploy API and web on Vercel -> readiness + smoke -> monitor. Use expand/backfill/contract migrations across releases; roll back a deployment only if compatible. No destructive down migration as routine recovery. Store apps have independent release cadence; API supports current and previous supported clients and versioned event schemas.
 
 ## Database, storage and edge
 
-API bounded connection pool; worker and migrations use validated direct/session-compatible connection mode. Verify pg-boss compatibility with selected pooler instead of assuming transaction pooling works. Budget total connections across replicas/jobs. Separate app/migration roles and private network access.
+API bounded connection pool (`DATABASE_POOL_MAX=3` per Vercel instance) through the Supabase transaction pooler; job passes use the same pooler with a two-connection pool; migrations use the session pooler from a developer machine. Budget total connections across replicas/jobs. Separate app/migration roles and private network access.
 
 TLS/HSTS, strict origin allowlist, security headers, request size/rate limits, signed short-lived object URLs. Public metadata may use CDN; private papers/solutions/KYC never become public through cache headers. Prefix/bucket separation for public images, papers, KYC, invoice/statement files. Artifact integrity hash and immutable keys allow safe retries.
 

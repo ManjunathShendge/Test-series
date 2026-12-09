@@ -14,6 +14,8 @@ Unchecked means unverified; documentation completion does not satisfy implementa
 - [ ] Finance confirms tax/share/net definitions, invoice issuer and payout reconciliation with hand-checked fixtures.
 - [ ] Security/ownership/privacy/deletion/accessibility tests pass; capture behavior checked on actual iOS/Android.
 - [ ] Clean-clone setup, CI, migrations, monitoring, backup/restore drill and incident owners verified.
+- [ ] Vercel Pro projects for website and API in `bom1`; Supabase pg_cron job call returning 200; Razorpay test webhook verified on Vercel (VERCEL.md).
+- [ ] Object storage chosen and buckets with CORS created (DECISIONS H10); malware scanner chosen and reachable (H11); examiner upload tested end to end.
 - [ ] Performance/app-size evidence recorded; founder live concurrency target/load test completed before first live feature release.
 - [ ] Closed beta: 500 students for two weeks; bugs/failed payments/answer-loss reports triaged and resolved.
 - [ ] Google Play listing, Data Safety, rating/audience/ads disclosures, privacy/deletion URLs; internal -> closed -> staged release prepared.

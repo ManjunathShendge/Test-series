@@ -30,16 +30,17 @@ Every provider is optional: unset means off, never a crash. A wrong or half-set 
 | Analytics | `POSTHOG_API_KEY` (server), `NEXT_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_KEY` | Opt-in product events; `purchase_confirmed` from the server |
 | Identity deletion | `FIREBASE_SERVICE_ACCOUNT_JSON` | Deleted accounts also lose their Firebase sign-in; must belong to `FIREBASE_PROJECT_ID` |
 | AI for reviewers | `LLM_API_KEY`, `LLM_MODEL`, prices, `AI_MONTHLY_CAP_USD` | Advisory checks, also switched on per exam by an admin |
-| Object storage | `STORAGE_*` | Examiner uploads and KYC (required when deployed) |
-| Malware scan | `ANTIVIRUS_HOST`, `ANTIVIRUS_PORT` | ClamAV (required when deployed) |
+| Object storage | `STORAGE_*` | Examiner uploads and KYC; any S3-compatible store, Cloudflare R2 proposed (DECISIONS H10). Unset: uploads refused |
+| Malware scan | `ANTIVIRUS_HOST`, `ANTIVIRUS_PORT` | ClamAV daemon; provider for Vercel still open (DECISIONS H11). Unset: uploads refused |
+| Background jobs on Vercel | `CRON_SECRET` | Enables `/v1/internal/jobs/run`, called every minute by Supabase pg_cron (VERCEL.md) |
 | Rate limits behind a proxy | `TRUST_PROXY_HOPS`; `INTERNAL_CALLER_TOKEN` (API) = `API_INTERNAL_TOKEN` (web server) | Real client addresses for limits; page rendering not limited as one visitor (SECURITY "HTTP protections") |
 
 ## Running it
 
-- Local: SETUP.md (`pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm dev`).
-- Processes in production: API (`apps/api/dist/main.js`), worker (`apps/api/dist/worker.js`, its own health on `WORKER_PORT`), web (Next.js). Images: `apps/api/Dockerfile`, `apps/web/Dockerfile`.
-- Database: PostgreSQL 17 (Supabase Mumbai for staging). Migrations run with the migration role before the new images start; they are forward-only (INFRA "CI and release").
-- CI (`.github/workflows/ci.yml`): lint, typecheck, unit, database integration, smoke tests and image builds on every push.
+- Local: SETUP.md (a Supabase dev project, `pnpm db:migrate`, `provision-roles`, `pnpm db:seed`, `pnpm dev`).
+- Hosting: one Vercel project with two services from the root `vercel.json`: website (`apps/web`) at `/` and API (`apps/api`, one Vercel Function) at `/api`; jobs run every minute through `/api/v1/internal/jobs/run` (VERCEL.md). `apps/api/dist/main.js` and `dist/worker.js` still run the API and worker as ordinary processes locally.
+- Database: PostgreSQL 17 (Supabase Mumbai for staging). Migrations run with the migration role, from a developer machine, before the new code deploys; they are forward-only (INFRA "CI and release").
+- CI (`.github/workflows/ci.yml`): secret scan, lint, typecheck, unit tests and build on every push; no database. Vercel deploys from Git.
 - Runbooks: OPERATIONS.md.
 
 ## Security model in one paragraph
@@ -54,4 +55,4 @@ The API is the only path to data. The database refuses rows a signed-in user may
 
 ## Owner decisions and external gates still open
 
-LAUNCH_CHECKLIST lists them. The main ones: business decisions O01-O12 in DECISIONS, legal and CA review of terms, refunds, privacy and invoices, production hosting choice for the API, worker and web, the store product gate, backups with a restore drill, monitoring and alerts, a load test at the founder's chosen concurrency, and the closed beta.
+LAUNCH_CHECKLIST lists them. The main ones: business decisions O01-O12 in DECISIONS, legal and CA review of terms, refunds, privacy and invoices, object storage and malware scanning for uploads on Vercel (DECISIONS H10, H11), the store product gate, backups with a restore drill, monitoring and alerts, a load test at the founder's chosen concurrency, and the closed beta.

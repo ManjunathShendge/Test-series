@@ -2,7 +2,7 @@
 // PostgreSQL database seeded with the demo catalogue, the API in test mode on a free port, and a
 // separate web build in .next-e2e. Firebase is never contacted: the API trusts a key generated
 // here (FIREBASE_TEST_JWKS, test mode only) and the spec answers the browser's Firebase calls
-// with tokens signed by that key. Local MinIO and ClamAV (pnpm services:up) are used for real.
+// with tokens signed by that key. Uploads use the configured STORAGE_* bucket and ANTIVIRUS_* scanner for real (SETUP "Uploads").
 import { spawn } from 'node:child_process';
 import { generateKeyPairSync, randomBytes, createSign, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -109,7 +109,7 @@ try {
 
   await admin.query(`CREATE DATABASE ${name}`);
   owner = createDatabase(withDatabase(adminUrl, name), { max: 2 });
-  await owner.query(readFileSync(`${root}docker/postgres/init/002-grants.sql`, 'utf8'));
+  await owner.query(readFileSync(`${root}packages/db/local/002-grants.sql`, 'utf8'));
   await migrateDatabase(withDatabase(adminUrl, name));
   await run('Demo seed', process.execPath, ['seeds/demo-catalogue.mjs'], `${root}packages/db`, {
     APP_ENV: 'test',
