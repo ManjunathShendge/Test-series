@@ -1,12 +1,12 @@
-// Writes deploy/aws/.env.server for the staging server from the local .env files, without
-// printing any value. The file is gitignored (.env.*); copy its contents to the server (README step 4).
-//   node deploy/aws/make-server-env.mjs <server public IP>
+// Writes deploy/oracle/.env.server for the staging server from the local .env files, without
+// printing any value. The file is gitignored (.env.*); copy its contents to the server (README step 5).
+//   node deploy/oracle/make-server-env.mjs <server public IP>
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const ip = process.argv[2];
 if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip ?? '')) {
-  console.error('Usage: node deploy/aws/make-server-env.mjs <server public IP, e.g. 13.233.10.20>');
+  console.error('Usage: node deploy/oracle/make-server-env.mjs <server public IP, e.g. 152.67.10.20>');
   process.exit(1);
 }
 
@@ -65,7 +65,7 @@ const lines = [
   '# Shared between the website server and the API so page rendering is not rate-limited.',
   `INTERNAL_CALLER_TOKEN=${randomBytes(32).toString('base64url')}`,
   '',
-  '# S3 in Mumbai. Paste the access key of the IAM user from README step 2 below.',
+  '# S3 in Mumbai. Paste the access key of the IAM user from README step 4 below.',
   'STORAGE_ENDPOINT=s3.ap-south-1.amazonaws.com',
   'STORAGE_USE_SSL=true',
   'STORAGE_PUBLIC_ENDPOINT=s3.ap-south-1.amazonaws.com',
@@ -82,8 +82,8 @@ const lines = [
   '# Optional providers: add keys here later (see .env.example), then run deploy.sh again.',
 ];
 
-writeFileSync('deploy/aws/.env.server', lines.join('\n') + '\n', { mode: 0o600 });
-console.log('Wrote deploy/aws/.env.server (not printed; gitignored).');
+writeFileSync('deploy/oracle/.env.server', lines.join('\n') + '\n', { mode: 0o600 });
+console.log('Wrote deploy/oracle/.env.server (not printed; gitignored).');
 console.log(`Website: https://${webHost}`);
 console.log(`API:     https://${apiHost}/v1`);
-console.log('Next: paste the S3 access key into it (README step 4).');
+console.log('Next: paste the S3 access key into it (README step 5).');

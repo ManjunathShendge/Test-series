@@ -1,5 +1,5 @@
 # HTTPS for both sites; Caddy obtains and renews Let's Encrypt certificates on its own.
-# API_HOST and WEB_HOST come from .env.server (for example api.13-233-10-20.sslip.io).
+# API_HOST and WEB_HOST come from .env.server (for example api.152-67-10-20.sslip.io).
 {$API_HOST} {
 	encode gzip
 	reverse_proxy api:3001

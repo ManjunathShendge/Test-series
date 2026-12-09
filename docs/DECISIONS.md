@@ -213,3 +213,13 @@ The owner supplied three references: a three-slide 3D onboarding (launch experie
 | R3 | Razorpay calls never run inside a database transaction; the order receipt is the purchase id. Refunds look for an existing Razorpay refund before creating one | Retries never double-charge or double-refund |
 | R5 | Test series are published by their examiner, with no admin or QC approval: the PRD has examiners own series and QC review tests only. A series can be published once one of its tests is live (so everything sold has passed review); admins keep "feature or unpublish" (PRD 8 Catalogue) | Owner instruction, 24 November 2026 |
 | R4 | The Razorpay key secret and webhook secret stay in the API; the browser receives only the key id | Invariant 9 |
+
+## Staging hosting and email (9 December 2026, owner instruction)
+
+| ID | Decision | Rationale and limit |
+|---|---|---|
+| H1 | Staging runs on one Oracle Cloud Always Free ARM server (VM.Standard.A1.Flex, 2 OCPU, 12 GB, Mumbai home region, Pay As You Go account): Caddy, the API with background jobs, the website and ClamAV under Docker Compose (`deploy/oracle/`). Replaces the single-EC2 plan, which was never deployed | Free within the Always Free limits; Pay As You Go stops idle reclamation. API, website and ClamAV images verified on ARM. Production hosting stays open (spike S3, INFRA) |
+| H2 | Uploaded files stay in S3 Mumbai, with a key limited to `mmp-staging-*` buckets | Browsers upload with presigned URLs, which needs bucket CORS rules; Oracle Object Storage is not known to offer them (not tested). Revisit only with a server upload path |
+| H3 | Our email (receipts, QC and report notices) goes through Resend over SMTP | Settings only (`EMAIL_SMTP_URL`, `EMAIL_FROM`), no code change; free tier is about 3,000 emails a month and 100 a day. Firebase's own verification and reset emails are separate; Firebase custom SMTP may point at Resend |
+| H4 | Sign-in stays Firebase (D01, A1) | Reconfirmed with the hosting choice |
+| H5 | Staging ClamAV uses the official Debian image (`1.5.5-debian`, digest pinned) | The official Alpine tags are x86 only. Local and CI compose keep 1.4.3 |

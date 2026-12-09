@@ -1,4 +1,4 @@
-# Single-server staging on AWS EC2 (deploy/aws/README.md). One machine runs:
+# Single-server staging on an Oracle Cloud Always Free ARM server (deploy/oracle/README.md). One machine runs:
 # - caddy: HTTPS for the website and the API (automatic Let's Encrypt certificates)
 # - api:   the NestJS API with the background jobs inside it (RUN_WORKER_IN_API)
 # - web:   the Next.js website
@@ -7,7 +7,7 @@
 # Caddy's certificates and ClamAV's signatures.
 #
 # Run from the repository root:
-#   docker compose --env-file deploy/aws/.env.server -f deploy/aws/compose.yaml up -d --build
+#   docker compose --env-file deploy/oracle/.env.server -f deploy/oracle/compose.yaml up -d --build
 name: makemeprepare
 services:
   caddy:
@@ -40,7 +40,7 @@ services:
       ANTIVIRUS_PORT: '3310'
     volumes:
       - ../../.github/certs/supabase-prod-ca-2021.crt:/app/certs/supabase-ca.crt:ro
-    mem_limit: 640m
+    mem_limit: 2g
     depends_on:
       clamav: { condition: service_healthy }
     healthcheck:
@@ -71,11 +71,12 @@ services:
       API_INTERNAL_TOKEN: ${INTERNAL_CALLER_TOKEN}
       # Staging stays out of search engines.
       SITE_INDEXABLE: 'false'
-    mem_limit: 384m
+    mem_limit: 1g
     depends_on: [api]
 
   clamav:
-    image: clamav/clamav:1.4.3@sha256:75fb5fd95fcbe1d7e6d240c369c1572b686ee2c95949d1042b5148de8eddebb4
+    # The Debian build is the official ClamAV image published for ARM (the Alpine tags are x86 only).
+    image: clamav/clamav:1.5.5-debian@sha256:486d0e5f2f54efe773304043ea26b74b1e4d64d7d22c54b32e596ad3634c58fd
     restart: unless-stopped
     volumes:
       - clamav-data:/var/lib/clamav

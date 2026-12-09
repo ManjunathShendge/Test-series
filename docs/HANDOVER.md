@@ -25,7 +25,7 @@ Every provider is optional: unset means off, never a crash. A wrong or half-set 
 |---|---|---|
 | Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Web checkout. Live keys only when `APP_ENV=production`; production refuses test keys |
 | Invoices | `SELLER_LEGAL_NAME`, `SELLER_GSTIN`, `SELLER_ADDRESS`, `SUPPORT_EMAIL` | Tax invoices only with a GSTIN, receipts otherwise |
-| Email | `EMAIL_SMTP_URL`, `EMAIL_FROM` | Receipts, QC and report emails (any SMTP, including Amazon SES) |
+| Email | `EMAIL_SMTP_URL`, `EMAIL_FROM` | Receipts, QC and report emails (any SMTP; Resend is the chosen provider, DECISIONS H3) |
 | Push | `EXPO_ACCESS_TOKEN` (only with enhanced push security) | Push through Expo |
 | Analytics | `POSTHOG_API_KEY` (server), `NEXT_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_KEY` | Opt-in product events; `purchase_confirmed` from the server |
 | Identity deletion | `FIREBASE_SERVICE_ACCOUNT_JSON` | Deleted accounts also lose their Firebase sign-in; must belong to `FIREBASE_PROJECT_ID` |
