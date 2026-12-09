@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/ui/icons/Icon';
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Glyph } from '@/features/marketing/showcase/Glyph';
 import styles from './auth.module.css';
@@ -47,7 +48,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
             aria-label={shown ? 'Hide password' : 'Show password'}
             aria-pressed={shown}
           >
-            {shown ? 'Hide' : 'Show'}
+            <Icon name={shown ? 'eyeOff' : 'eye'} size={20} />
           </button>
         ) : null}
       </div>

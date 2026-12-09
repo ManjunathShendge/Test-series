@@ -33,6 +33,8 @@ export interface AuthUser {
   uid: string;
   email: string | null;
   name: string | null;
+  /** Profile photo from the sign-in provider (Google), when there is one. */
+  photoUrl: string | null;
   emailVerified: boolean;
   provider: 'password' | 'google' | 'other';
 }
@@ -45,6 +47,7 @@ function toUser(user: User): AuthUser {
     uid: user.uid,
     email: user.email,
     name: user.displayName,
+    photoUrl: user.photoURL,
     emailVerified: user.emailVerified,
     provider: provider === 'password' ? 'password' : provider === 'google.com' ? 'google' : 'other',
   };

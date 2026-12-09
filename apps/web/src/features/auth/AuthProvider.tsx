@@ -52,7 +52,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const session = await createSession();
       sessionUid.current = user.uid;
-      setSignedInHint(true);
+      setSignedInHint(true, {
+        name: session.profile.fullName || user.name || user.email || 'Account',
+        photoUrl: user.photoUrl,
+      });
       setState({ status: 'ready', user, profile: session.profile });
     } catch (error) {
       sessionUid.current = null;
