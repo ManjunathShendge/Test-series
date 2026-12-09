@@ -10,9 +10,10 @@ export interface ObjectUploadIntent {
 }
 
 /**
- * Buckets keep short logical names in the database ('question-assets', 'examiner-kyc'). S3 bucket
- * names are global across all AWS accounts, so STORAGE_BUCKET_PREFIX (for example
- * 'mmp-staging-') is added to the real name; MinIO locally needs none.
+ * Any S3-compatible store with presigned URLs and bucket CORS rules (Cloudflare R2 is the
+ * documented choice). Buckets keep short logical names in the database ('question-assets',
+ * 'examiner-kyc'); STORAGE_BUCKET_PREFIX (for example 'mmp-staging-') is added to the real name
+ * so several environments can share one account. Without credentials every call fails closed.
  */
 export class ObjectStorage {
   private readonly client: Client | null;
@@ -22,12 +23,12 @@ export class ObjectStorage {
 
   constructor(env: Environment) {
     this.prefix = env.STORAGE_BUCKET_PREFIX ?? '';
-    this.region = env.STORAGE_REGION ?? 'us-east-1';
+    this.region = env.STORAGE_REGION ?? 'auto';
     if (env.STORAGE_ACCESS_KEY && env.STORAGE_SECRET_KEY && env.STORAGE_ENDPOINT) {
       const options: ConstructorParameters<typeof Client>[0] = {
         endPoint: env.STORAGE_ENDPOINT,
-        port: env.STORAGE_PORT ?? (env.STORAGE_USE_SSL === 'true' ? 443 : 9000),
-        useSSL: env.STORAGE_USE_SSL === 'true',
+        port: env.STORAGE_PORT ?? (env.STORAGE_USE_SSL === 'false' ? 80 : 443),
+        useSSL: env.STORAGE_USE_SSL !== 'false',
         accessKey: env.STORAGE_ACCESS_KEY,
         secretKey: env.STORAGE_SECRET_KEY,
       };
@@ -36,23 +37,13 @@ export class ObjectStorage {
       this.signingClient = env.STORAGE_PUBLIC_ENDPOINT
         ? new Client({
             endPoint: env.STORAGE_PUBLIC_ENDPOINT,
-            port: env.STORAGE_PUBLIC_PORT ?? (env.STORAGE_PUBLIC_USE_SSL === 'true' ? 443 : 9000),
-            useSSL: env.STORAGE_PUBLIC_USE_SSL === 'true',
+            port: env.STORAGE_PUBLIC_PORT ?? (env.STORAGE_PUBLIC_USE_SSL === 'false' ? 80 : 443),
+            useSSL: env.STORAGE_PUBLIC_USE_SSL !== 'false',
             accessKey: env.STORAGE_ACCESS_KEY,
             secretKey: env.STORAGE_SECRET_KEY,
             ...(env.STORAGE_REGION ? { region: env.STORAGE_REGION } : {}),
           })
         : this.client;
-    } else if (env.APP_ENV === 'local' || env.APP_ENV === 'test') {
-      const local = {
-        endPoint: '127.0.0.1',
-        port: 19000,
-        useSSL: false,
-        accessKey: 'exam_minio',
-        secretKey: 'local_minio_only',
-      };
-      this.client = new Client(local);
-      this.signingClient = new Client(local);
     } else {
       this.client = null;
       this.signingClient = null;

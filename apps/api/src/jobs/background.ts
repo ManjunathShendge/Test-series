@@ -12,8 +12,9 @@ import { enqueue, JobRunner } from './runner.js';
 
 /**
  * Background work: the job runner and its periodic schedule. Runs in the worker process
- * (worker.ts) or, on hosts with a single web service, inside the API (RUN_WORKER_IN_API).
- * Jobs are claimed with leases from the database queue, so any number of copies is safe.
+ * (worker.ts), inside the API (RUN_WORKER_IN_API), or on serverless hosts one bounded pass per
+ * call (runOnce, from serverless.ts). Jobs are claimed with leases from the database queue, so
+ * any number of copies is safe.
  */
 export function createBackground(env: Environment, database: Database) {
   // Providers are optional: anything not configured is skipped and recorded, never fatal.
@@ -57,6 +58,11 @@ export function createBackground(env: Environment, database: Database) {
     async stop(): Promise<void> {
       clearInterval(timer);
       await runner.stop();
+    },
+    /** One bounded pass: queue periodic work, then run due jobs until none are left or the deadline. */
+    async runOnce(deadline: number): Promise<number> {
+      await schedule();
+      return runner.drain(deadline);
     },
   };
 }

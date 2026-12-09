@@ -1,6 +1,6 @@
 # Notifications and product telemetry
 
-Domain outbox -> template resolver -> unique event/user/channel delivery -> provider adapter -> delivery receipt/retry. Push is Expo; email SES or compatible provider. No launch SMS with OTP disabled; WhatsApp and abandoned-checkout campaigns deferred. Provider failure never rolls back attempt submission or purchase.
+Domain outbox -> template resolver -> unique event/user/channel delivery -> provider adapter -> delivery receipt/retry. Push is Expo; email through Resend over SMTP (DECISIONS H3) or any SMTP provider. No launch SMS with OTP disabled; WhatsApp and abandoned-checkout campaigns deferred. Provider failure never rolls back attempt submission or purchase.
 
 | Trigger | Recipient/channel | Phase / suppression |
 |---|---|---|

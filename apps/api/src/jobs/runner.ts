@@ -67,10 +67,15 @@ export class JobRunner {
     }
   }
 
-  /** Processes due jobs until none are left; returns how many ran. */
-  async drain(): Promise<number> {
+  /**
+   * Processes due jobs until none are left, or until `deadline` (epoch ms) passes; returns how
+   * many ran. A deadline lets a short-lived serverless call stop claiming well before its timeout,
+   * so it never leaves leases behind; jobs it did not reach wait for the next call.
+   */
+  async drain(deadline = Number.POSITIVE_INFINITY): Promise<number> {
     let total = 0;
     for (;;) {
+      if (this.stopped || Date.now() >= deadline) return total;
       const jobs = await this.claim();
       if (jobs.length === 0 || this.stopped) return total;
       for (const job of jobs) await this.runOne(job);

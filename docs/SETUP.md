@@ -1,33 +1,33 @@
 # Local development
 
-The foundation runs API, worker and web against PostgreSQL 17 in Docker. Staging and production use Supabase PostgreSQL (Mumbai). Mobile remains a standalone student demo. Real identity, catalogue, payments and attempt APIs are later milestones. See "PostgreSQL on Supabase" in [DECISIONS](DECISIONS.md).
+The API, worker and website run on your computer against a Supabase database. Nothing else is installed: no Docker and no local PostgreSQL (DECISIONS H7). Staging and production run on Vercel with Supabase (Mumbai); see [VERCEL](VERCEL.md). Mobile remains a standalone student demo.
 
 ## Prerequisites
 
-Node **22.23.5** (`.node-version`), pnpm **11.13.1**, Git and a running Docker engine (Docker Desktop on Windows). On Windows use `pnpm.cmd` if PowerShell blocks `pnpm.ps1`; no execution-policy change is needed. Native Android needs Java/Android SDK; iOS compilation needs macOS/Xcode or EAS. Keep the repository on a path without spaces: the React Native Android CMake step fails otherwise (DECISIONS X1).
+Node **22.23.5** (`.node-version`), pnpm **11.13.1** and Git. On Windows use `pnpm.cmd` if PowerShell blocks `pnpm.ps1`; no execution-policy change is needed. Native Android needs Java/Android SDK; iOS compilation needs macOS/Xcode or EAS. Keep the repository on a path without spaces: the React Native Android CMake step fails otherwise (DECISIONS X1).
+
+Use a **separate Supabase project for development** (free plan, Mumbai). Development seeds, test data and mistakes then never touch staging or production.
 
 ## First run
 
-```sh
-pnpm install --frozen-lockfile
-pnpm setup
-pnpm services:up
-pnpm db:migrate
-pnpm db:seed
-pnpm dev
-```
+1. Create the development project in Supabase. Copy the **session pooler** connection string (port 5432) and download the CA certificate (Database settings > SSL) to a path outside the repository.
+2. `pnpm install --frozen-lockfile` and `pnpm setup` (creates `.env` from `.env.example`; existing files are kept).
+3. In `.env`: set `MIGRATION_DATABASE_URL` to the session-pooler string (owner `postgres.<ref>`) and `DATABASE_CA_CERT_PATH` to the certificate's full path.
+4. `pnpm db:migrate`
+5. Create the restricted roles: `OUTPUT_ENV_FILE=../../.env OUTPUT_PREFIX=DEV_ pnpm --filter @exam-prep/db provision-roles` (the path is relative to `packages/db`; the other settings come from `.env`). It appends `DEV_DATABASE_URL` and `DEV_WORKER_DATABASE_URL` to `.env` without printing them. Copy those two values into `DATABASE_URL` and `WORKER_DATABASE_URL`.
+6. `pnpm db:seed`, then `pnpm dev`.
 
-`setup` copies safe examples only when destinations are absent. Root `.env` supplies shared server/CLI configuration; web/mobile have separate public-only examples. Existing files are preserved.
-
-`services:up` starts `postgres:17.12-alpine` (the Supabase version), local object storage, and the digest-pinned ClamAV scanner; it waits until all are healthy. The named volumes preserve database, object and malware definitions. Local object storage is MinIO `RELEASE.2025-09-07T16-13-09Z`, built from `docker/minio/Dockerfile` (digest-pinned Go and Alpine bases, source tag checked against its commit) because the official registry image is not pullable. The first `services:up` on a machine clones and compiles it, which needs network access and takes several minutes; later runs reuse the image. The API creates its private buckets on first use. ClamAV downloads signatures on first start (up to 5 minutes before it reports healthy). A new PostgreSQL volume runs `docker/postgres/init`, which creates three roles:
+In PowerShell, set the two variables first: `$env:OUTPUT_ENV_FILE = "../../.env"; $env:OUTPUT_PREFIX = "DEV_"`.
 
 | Role | Used by | Rights |
 |---|---|---|
-| `exam_migrator` | `db:migrate`, `db:seed` (`MIGRATION_DATABASE_URL`) | Owns the schema |
+| `postgres.<ref>` | `db:migrate`, `db:seed` (`MIGRATION_DATABASE_URL`) | Owns the schema |
 | `exam_app` | API (`DATABASE_URL`) | Row reads/writes only; cannot create, alter or drop tables |
-| `exam_worker` | Worker (`WORKER_DATABASE_URL`) | Row reads/writes only |
+| `exam_worker` | Worker and job passes (`WORKER_DATABASE_URL`) | Row reads/writes only |
 
-`db:migrate` applies `packages/db/migrations/postgres` in one transaction under an advisory lock; a changed, already-applied migration is rejected. `db:seed` is idempotent and restricted to local/test. `pnpm --filter @exam-prep/db seed:demo` adds the synthetic demo catalogue (the mobile demo's exams, examiner personas, series, 11 live tests and their questions, from `seeds/demo-catalogue.json`); it is idempotent, allowed on local/test, and on staging only with `APP_ENV=staging CONFIRM_DEMO_SEED=staging`. It creates no student accounts, purchases, entitlements or attempts.
+`db:migrate` applies `packages/db/migrations/postgres` in one transaction under an advisory lock; a changed, already-applied migration is rejected. `db:seed` is idempotent and needs `APP_ENV=local` or `test`. `pnpm --filter @exam-prep/db seed:demo` adds the synthetic demo catalogue (the mobile demo's exams, examiner personas, series, 11 live tests and their questions, from `seeds/demo-catalogue.json`); it is idempotent, allowed on local/test, and on staging only with `APP_ENV=staging CONFIRM_DEMO_SEED=staging`. It creates no student accounts, purchases, entitlements or attempts.
+
+Uploads (examiner files, KYC, imports) need object storage and a malware scanner. Neither is set up by default, so uploads are refused with a clear message and everything else works. To test uploads (and to run `pnpm test:browser`, which uploads for real), point the `STORAGE_*` settings at a development bucket (Cloudflare R2, [VERCEL](VERCEL.md) "Uploads") and set `ANTIVIRUS_HOST`/`ANTIVIRUS_PORT` to a reachable ClamAV daemon.
 
 `dev` builds server dependencies before starting API, worker and web. The API TypeScript watcher recompiles the server graph; Node watchers restart API and worker independently. Mobile starts separately with `pnpm --filter @exam-prep/mobile start` (development client), or `pnpm --filter @exam-prep/mobile exec expo start --go` for the existing Expo Go demo. Current device testing is Expo Go on a physical iPhone on the same Wi-Fi: set `EXPO_PUBLIC_API_BASE_URL` in `apps/mobile/.env` to the computer's LAN address and allow port 3001 through the Windows firewall.
 
@@ -38,9 +38,8 @@ pnpm dev
 | Web | http://localhost:3000 |
 | API | http://localhost:3001 (domain routes use `/v1`) |
 | Worker health | http://localhost:3002/health/ready |
-| PostgreSQL | localhost:15432, database `exam_prep` |
 
-Containers bind only to host loopback. API/web development listeners can be accessed from devices through the host LAN address and appropriate firewall rules. Android emulators use `10.0.2.2` for the host. All database passwords in examples and Compose are public local-only fixtures. `docker/firebase` holds the Auth emulator configuration for M1; it is not wired into Compose yet.
+API/web development listeners can be reached from devices through the host LAN address and appropriate firewall rules. Android emulators use `10.0.2.2` for the host.
 
 ## Supabase staging
 
@@ -52,14 +51,14 @@ Supabase is used as a database only: Supabase Auth and Edge Functions are unused
 | `WORKER_DATABASE_URL`, `MIGRATION_DATABASE_URL` | Session pooler, port 5432 |
 | `DATABASE_CA_CERT_PATH` | CA certificate downloaded from the Supabase dashboard (Database settings, SSL) |
 
-Direct connections are IPv6-only and are not used. Staging and production refuse to start without `DATABASE_CA_CERT_PATH`, so TLS always verifies the server certificate. Keep connection strings in the gitignored `.env` or the host's secret store; never commit them.
+On Vercel, the API and its job passes both use the transaction pooler (6543), and the certificate is given as text in `DATABASE_CA_CERT` (DECISIONS H9). Direct connections are IPv6-only and are not used. Staging and production refuse to start without `DATABASE_CA_CERT_PATH`, so TLS always verifies the server certificate. Keep connection strings in the gitignored `.env` or the host's secret store; never commit them.
 
 Provisioning a hosted database (done for staging on 19 November 2026):
 
 1. Migrate with the owner (`postgres.<project-ref>`) session-pooler URL as `MIGRATION_DATABASE_URL` and `DATABASE_CA_CERT_PATH` set: `pnpm db:migrate`.
 2. Create or rotate the restricted roles: `pnpm --filter @exam-prep/db provision-roles` with the same two variables plus `OUTPUT_ENV_FILE` and `OUTPUT_PREFIX` (for example `.env` and `STAGING_`). It generates passwords, writes `<PREFIX>DATABASE_URL` (exam_app, port 6543), `<PREFIX>WORKER_DATABASE_URL` (exam_worker, port 5432) and `<PREFIX>DATABASE_CA_CERT_PATH` into that file and never prints them. Re-running rotates both passwords.
 
-Supabase enables row-level security on every new table (its `ensure_rls` event trigger). The migrator therefore keeps RLS on for every public table, everywhere, with one `exam_service_access` policy for `exam_app` and `exam_worker`; it reapplies this after every run. Provisioning also revokes Supabase's `anon` and `authenticated` access to public tables, so data stays closed even if the Data API is re-enabled. In the local `.env`, staging values use the `STAGING_` and `SUPABASE_` prefixes so they never replace the Docker URLs.
+Supabase enables row-level security on every new table (its `ensure_rls` event trigger). The migrator therefore keeps RLS on for every public table, everywhere, with one `exam_service_access` policy for `exam_app` and `exam_worker`; it reapplies this after every run. Provisioning also revokes Supabase's `anon` and `authenticated` access to public tables, so data stays closed even if the Data API is re-enabled. In the local `.env`, staging values use the `STAGING_` and `SUPABASE_` prefixes so they never replace the dev-project URLs.
 
 ### Keeping the free-plan project awake
 
@@ -77,37 +76,21 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm check:public-env
-pnpm services:up
-pnpm db:migrate
-pnpm test:int
-pnpm test:e2e
+pnpm build
 ```
 
-Unit tests need no services. Empty contracts/engine/web suites explicitly allow no tests while they remain scaffolds; this is not coverage. `test:int` needs running PostgreSQL: database tests create an isolated database per test, apply `docker/postgres/init/002-grants.sql` and the migrations, then drop it. They cover migrations and extensions, role restrictions, billing idempotency and integer money, append-only ledger and audit, transactional rollback and concurrent job claims. API tests cover readiness against an unreachable and a migrated database. Missing services cause failures, never skips.
+These need no database and are what CI runs on every push, with a secret scan. CI has no database: the project uses Supabase only.
 
-`test:e2e` builds server/web, starts temporary API/worker/web listeners on free ports chosen at run time (printed first) against the configured database, verifies readiness, HTML and CORS, then stops its own processes. Run `db:migrate` first. A failure names the service and its exit code. This is a foundation HTTP smoke test, not browser or native user-journey coverage.
-
-CI starts PostgreSQL with Compose, runs these checks, applies migrations, seeds twice and builds API/web images. It does not publish or deploy. `check:public-env` validates public variable names against an allowlist; it is not a general secret or question-key scanner. Synthetic mobile solutions remain bundled for the demo.
+The database integration tests (`pnpm test:int`) and the HTTP smoke test (`pnpm test:e2e`) need a PostgreSQL where they can create and drop throwaway databases, which a Supabase project does not allow safely. They stay in the repository but are not run in CI. Run them only against a disposable PostgreSQL, never against a Supabase project that holds data. `apps/api/test/integration/serverless.test.mjs` covers the Vercel entry and its job endpoint.
 
 API `/health/live` is dependency-free. `/health/ready` returns 503 when PostgreSQL or the schema version is unavailable; responses never include connection details. Worker readiness also checks the job table.
 
-## Containers
-
-```sh
-docker build -f apps/api/Dockerfile -t exam-prep-api:local .
-docker build -f apps/web/Dockerfile -t exam-prep-web:local .
-docker compose --profile app up
-```
-
-API and worker share an image; worker command is `node dist/worker.js`. The Compose `app` profile runs both against the local PostgreSQL service, migrating before the API starts. Supply server environment at runtime. Web public variables are build-time arguments. Images run as non-root users and exclude environment files and confidential source inputs. These are packaging foundations, not production deployment approval.
-
 ## Troubleshooting
 
-- Start Docker Desktop before `services:up`. Inspect `docker compose ps` and `docker compose logs --tail=100 postgres`.
-- Windows rejected port 5432, so the default is 15432. To override, set `POSTGRES_PORT` and update all three database URLs together.
-- Role initialization runs only on a new volume. Do not delete existing data automatically to repair configuration.
-- `pnpm services:stop` and `docker compose down` preserve the volume. Avoid `down -v` unless you intend to erase local data.
-- The earlier PostgreSQL 18 volume `exam-prep-local_postgres-data` and the SQLite file under `data/` are no longer used; they were left in place, not converted or deleted.
+- Connection errors: check the pooler host and port (5432 session pooler for migrations, 6543 transaction pooler for the API and worker) and that `DATABASE_CA_CERT_PATH` points at the Supabase certificate.
+- An older `.env` still points at `127.0.0.1`: replace the three database URLs as in "First run".
+- A free Supabase project pauses after about a week without use; restore it from the Supabase dashboard.
+- The old Docker volumes and the SQLite file under `data/` are no longer used; they were left in place, not converted or deleted.
 - Invalid database URLs, ports/origins or production emulator flags fail application startup. Errors identify variable names without printing credentials.
 - Upgrade local Node with your Node manager if it is below the engine range; installing dependencies does not upgrade it. On Windows: `winget install --id OpenJS.NodeJS.22 --version 22.23.5 --exact`.
 

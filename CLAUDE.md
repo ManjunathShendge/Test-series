@@ -14,8 +14,10 @@ Use `docs/ROADMAP.md` and `docs/PROJECT_STATUS.md` to choose the next authorized
 - `apps/mobile`: Expo development builds, expo-router; students only.
 - `packages/contracts`: Zod request/response contracts.
 - `packages/engine`: pure TypeScript attempt reducer, timing, scoring functions.
-- `packages/db`: `pg` with parameterized SQL, checksummed SQL migrations, PostgreSQL job table, seeds. PostgreSQL 17 with pg_trgm and btree_gin: Docker locally and in CI, Supabase (Mumbai) for staging/production, database only. See "PostgreSQL on Supabase" in DECISIONS.
-- Object storage chosen when uploads are built; Firebase Google/email; Sign in with Apple deferred (DECISIONS A1, blocks App Store submission).
+- `packages/db`: `pg` with parameterized SQL, checksummed SQL migrations, PostgreSQL job table, seeds. PostgreSQL 17 with pg_trgm and btree_gin on Supabase only (Mumbai): a separate dev project for development, staging and production projects, database only. No local PostgreSQL, no Docker, no database in CI. See "PostgreSQL on Supabase" in DECISIONS.
+- Hosting: one Vercel project with Services (root `vercel.json`): `web` at `/`, `api` (one Vercel Function) at `/api`, web calls api via binding `API_SERVICE_URL`; region bom1; jobs in bounded passes via `/api/v1/internal/jobs/run` (DECISIONS H6-H12). No Docker, Oracle or AWS.
+- Object storage: S3-compatible adapter, Cloudflare R2 proposed (H10); malware scanner for Vercel open (H11).
+- Auth: Firebase Google/email; Sign in with Apple deferred (DECISIONS A1, blocks App Store submission).
 - Web payments: Razorpay. Mobile payments: Apple IAP and Google Play Billing.
 - No Redis, Firestore, external search, embeddings, vector DB, fine-tuning, or OCR at launch.
 
@@ -50,7 +52,6 @@ Use `docs/ROADMAP.md` and `docs/PROJECT_STATUS.md` to choose the next authorized
 ```text
 pnpm install --frozen-lockfile
 pnpm setup
-pnpm services:up
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
@@ -73,6 +74,6 @@ pnpm build
 | Attempt/results | docs/TEST_ENGINE.md, docs/RESULTS.md |
 | Billing | docs/PAYMENTS.md |
 | UI | SKILL.md, design-system/exam-prep-marketplace/MASTER.md, matching page override |
-| Deployment | docs/INFRA.md, docs/OPERATIONS.md, docs/LAUNCH_CHECKLIST.md |
+| Deployment | docs/VERCEL.md, docs/INFRA.md, docs/OPERATIONS.md, docs/LAUNCH_CHECKLIST.md |
 
 Definition of done: acceptance criteria met; relevant tests, lint, typecheck and build pass; documentation/status updated. Report unavailable checks and remaining production milestones honestly.

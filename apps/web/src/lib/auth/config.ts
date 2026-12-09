@@ -12,5 +12,5 @@ export const firebaseConfig = {
 
 export const isAuthConfigured = () => Object.values(firebaseConfig).every(Boolean);
 
-/** The API as the browser reaches it. */
+/** The API as the browser reaches it: `/api/v1` (same origin) on Vercel, the local API in development. */
 export const browserApiBase = (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3001/v1').replace(/\/$/, '');

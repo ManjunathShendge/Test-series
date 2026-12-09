@@ -1,6 +1,6 @@
 # Project status
 
-Date: 9 December 2026.
+Date: 10 December 2026.
 
 ## Completed
 
@@ -11,7 +11,7 @@ Date: 9 December 2026.
 
 ## Implementation state
 
-Built and on `main` (CI green: lint, typecheck, unit, database and API integration, smoke, image builds, secret scan). PostgreSQL 17 (Docker locally and in CI; Supabase Mumbai for staging), schema version 26.
+Built and on `main`. CI runs secret scan, lint, typecheck, unit tests and build, with no database. PostgreSQL 17 on Supabase only (a dev project for development, Supabase Mumbai for staging), schema version 26. Hosting: Vercel for website and API, no Docker (DECISIONS H6-H11).
 
 - Students (web and app): sign-in (Google, email), device limit, catalogue, follows, banners, timed test player with durable answers, results, solutions after close, progress, saved questions, notifications, data export and account deletion. No demo data remains.
 - Buying: Razorpay web checkout, webhook, ledger, entitlements, refunds, invoices. App store billing is the client's work (STORE_RELEASE); the app shows paid items as "Available soon" until then.
@@ -20,9 +20,38 @@ Built and on `main` (CI green: lint, typecheck, unit, database and API integrati
 - Admin (web): catalogue moderation, CMS banners, reports with CSV, audit log, money, students, QC settings.
 - Platform: worker with outbox jobs; every provider optional and switched on by its env key (HANDOVER); start-up key checks; rate limits and security headers; per-row database rules.
 
-Open (see HANDOVER and LAUNCH_CHECKLIST): confirm in the Supabase dashboard that the Data API is disabled; M3 browser acceptance (synthetic test sign-in); server-side store purchase verification after the store product decision; Sign in with Apple; owner decisions O01-O12; legal and CA review; first staging deploy on Oracle (`deploy/oracle/README.md`, owner steps); production hosting, backups, monitoring, load test and closed beta.
+Open (see HANDOVER and LAUNCH_CHECKLIST): confirm in the Supabase dashboard that the Data API is disabled; M3 browser acceptance (synthetic test sign-in); server-side store purchase verification after the store product decision; Sign in with Apple; owner decisions O01-O12; legal and CA review; first Vercel deploy and Supabase job schedule (VERCEL.md, owner steps); object storage choice (H10) and malware scanner for uploads (H11); backups, monitoring, load test and closed beta.
 
 ## Log
+
+## 10 December 2026: production database, no staging
+- Owner decision H13: no staging; the existing Supabase project (Mumbai) is production.
+- Read-only check: PostgreSQL 17.12, schema version 26 (matches the code), roles `exam_app`, `exam_worker`, `exam_keepalive` present, 4 profiles from earlier testing.
+- `db:migrate` against it reported "Database schema is up to date" (no change). `provision-roles` rotated the `exam_app` and `exam_worker` passwords and wrote `PROD_DATABASE_URL`, `PROD_WORKER_DATABASE_URL` and `PROD_DATABASE_CA_CERT_PATH` to the local `.env` (not printed); the worker URL was moved to the transaction pooler (6543) for Vercel. Both logins verified with TLS against the committed Supabase root certificate.
+- No seed or demo data was run against production.
+
+## 10 December 2026: Supabase only, no local PostgreSQL
+- Owner instruction: no Docker and no PostgreSQL installed anywhere. Removed `pnpm db:local-roles`, its script and `001-roles.sql`, and the CI PostgreSQL step (briefly a container service, then a native install, both removed).
+- Development uses a separate Supabase dev project: `.env.example` and SETUP now walk through migrate, `provision-roles` (now reads `.env`) and seed against it. An empty `DATABASE_CA_CERT_PATH` counts as unset; the basic seed now verifies TLS like the other scripts.
+- CI runs secret scan, lint, typecheck, unit tests and build. Database integration and smoke tests stay in the repository but are not run in CI, because they create and drop throwaway databases (DECISIONS H7).
+
+## 10 December 2026: one Vercel project with services
+- Root `vercel.json` with Vercel Services (beta): `web` (apps/web, Next.js) at `/`, `api` (apps/api, runtime node, entry `api/index.mjs`, 60-second limit) at `/api/*`, region `bom1`. The per-app `vercel.json` files are removed. Recorded as DECISIONS H12; the owner confirmed names, binding and Node 22.x. `/api` path routing kept over a subdomain. Vercel Daemons not adopted (Dockerfile required, H8).
+- `web` declares a binding to `api` (`API_SERVICE_URL`). Server-side reads (catalogue, banners) resolve the API address per request through `serverApiBase()`, binding first; the browser uses same-origin `/api/v1`.
+- The API removes the public `/api` prefix before routing (`stripPublicPrefix`), so public `/api/v1/...` and internal `/v1/...` reach the same routes. The job endpoint is now public at `/api/v1/internal/jobs/run`.
+- Checks run: `vercel build` (CLI 68.9.0, placeholder project link, nothing deployed) built both services; the first attempt showed the API needed an explicit entry, and a self-made catch-all rewrite would have pointed at a non-existent function, both fixed. Typecheck, lint and unit tests pass (web 21 tests including the new address tests). The compiled API answered `/api/health/live` 200, `/api/health/ready` 503 with the database down, `/api/v1/internal/jobs/run` 401 without a secret. Vercel's packaged output could not be run on Windows (its packaging shim joins paths for Linux).
+- Not run: a real deploy, the binding at run time, `vercel dev`, and the database integration tests.
+
+## 9-10 December 2026: Vercel hosting, Oracle, AWS and Docker removed
+- Owner decisions recorded as DECISIONS H6-H11; H1, H2 and H5 marked superseded.
+- Removed `deploy/oracle/`, `docker/`, `compose.yaml`, `.dockerignore`, both Dockerfiles, the archived compose files and the `services:up`/`services:stop` scripts. A pasted Oracle password in the uncommitted `.env.example` was removed before any commit.
+- API on Vercel: `apps/api/vercel.json`, `api/index.mjs` and `src/serverless.ts` (Nest app created once per instance, no port). `/v1/internal/jobs/run` (Bearer `CRON_SECRET`, GET or POST) runs a 45-second job pass plus the attempt finalizer and scheduled publishing; a 15-second job pass follows each successful mutating request. HTTP setup shared through `src/http-app.ts`; the job runner's `drain` takes a deadline.
+- Website on Vercel: `apps/web/vercel.json`; the standalone build switch was only for Docker and is gone.
+- Settings: `DATABASE_CA_CERT` (PEM text), `DATABASE_POOL_MAX`, `CRON_SECRET`. Object storage and the malware scanner no longer block start-up; without them uploads are refused, as before. Storage defaults to HTTPS and region `auto`. The built-in MinIO and ClamAV local fallbacks are removed.
+- Local development without Docker: `pnpm db:local-roles` creates the database and roles on a locally installed PostgreSQL from `packages/db/local/`. CI uses a GitHub Actions PostgreSQL service and no longer builds images.
+- Docs: new VERCEL.md (projects, settings, Supabase pg_cron job call, uploads, rollback); SETUP, INFRA, ARCHITECTURE, HANDOVER, OPERATIONS, NOTIFICATIONS, LAUNCH_CHECKLIST, DATA_MODEL and CLAUDE files updated.
+- Checks run: typecheck, lint and unit tests for all six packages (API 58 tests, including new settings tests); `check:public-env`; full production build of API and website. The Vercel entry was driven over HTTP against an unreachable database: liveness 200, readiness 503 without leaking the password, unknown route 404, job endpoint 401 without or with a wrong secret, 405 for PUT, 503 when the database is down, CORS preflight 204.
+- Not run: database migrations, seeds and integration tests (including the new `serverless.test.mjs`), because setting up roles on this computer's PostgreSQL was not permitted in this session; a real Vercel deploy; the Supabase pg_cron call; a Razorpay webhook on Vercel.
 
 ## 9 December 2026: staging moves to an Oracle Cloud ARM server
 - Owner decisions recorded as DECISIONS H1-H5: staging on one Oracle Always Free ARM server, uploaded files stay in S3 Mumbai, email through Resend over SMTP, sign-in stays Firebase.
