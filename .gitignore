@@ -84,4 +84,5 @@ Supabase_Database_Schema_Documentation.md
 # Vercel CLI project links
 .vercel
 
-.Secretes
+# Owner secrets folder: never commit
+Secretes/
