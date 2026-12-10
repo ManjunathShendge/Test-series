@@ -57,8 +57,10 @@ jobs:
         working-directory: apps/mobile
         run: |
           npx expo prebuild --platform android --clean --no-install
-          # More memory for the release build of all native libraries (last value wins).
-          echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
+          # More memory for the release build of all native libraries (last value wins). The
+          # generated file has no final newline, so start a new line before appending.
+          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g\n' >> android/gradle.properties
+          tail -n 3 android/gradle.properties
       - name: Build release APK
         working-directory: apps/mobile/android
         run: ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
