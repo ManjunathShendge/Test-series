@@ -15,7 +15,8 @@ import {
 } from '@/lib/auth';
 import { ApiRequestError } from '@/lib/api/http';
 import { Glyph } from '@/features/marketing/showcase/Glyph';
-import { homeFor, isExaminerArea, isStaff, isStaffArea, safeNext, useAuth } from './AuthProvider';
+import { landingFor } from '@/lib/auth/workspaces';
+import { safeNext, useAuth } from './AuthProvider';
 import { DeviceRows } from './DeviceRows';
 import { Alert, BusyButton, Field, GoogleMark, Notice, Waiting } from './ui';
 import styles from './auth.module.css';
@@ -46,15 +47,11 @@ export function SignInView() {
   const [cooldown, setCooldown] = useState(0);
   const alertRef = useRef<HTMLDivElement>(null);
 
-  // Signed in and registered: continue, through onboarding the first time.
+  // Signed in and registered: continue to the requested page or the right workspace, through
+  // onboarding first when a student page needs it (lib/auth/workspaces.ts).
   useEffect(() => {
     if (state.status !== 'ready') return;
-    if (state.profile.onboarded) router.replace(requested ?? homeFor(state.profile));
-    // Staff going to (or by default to) the console skip student onboarding.
-    else if (isStaff(state.profile) && (!requested || isStaffArea(requested))) router.replace(requested ?? '/admin');
-    // Examiner pages ask for what they need themselves (18+), not student onboarding.
-    else if (requested && isExaminerArea(requested)) router.replace(requested);
-    else router.replace(`/onboarding${requested ? `?next=${encodeURIComponent(requested)}` : ''}`);
+    router.replace(landingFor(state.profile, requested));
   }, [state, requested, router]);
 
   useEffect(() => {

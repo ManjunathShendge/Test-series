@@ -7,6 +7,8 @@ import { ExamList, type Device, type ExamSummary, type Profile } from '@exam-pre
 import { apiRequest, ApiRequestError } from '@/lib/api/http';
 import { listDevices, revokeDevice } from '@/lib/api/identity';
 import { Glyph } from '@/features/marketing/showcase/Glyph';
+import { rememberWorkspace, workspacesFor } from '@/lib/auth/workspaces';
+import { Icon } from '@/ui/icons/Icon';
 import { useAuth } from './AuthProvider';
 import { DeviceRows } from './DeviceRows';
 import { PurchasesPanel } from '@/features/commerce/PurchasesPanel';
@@ -69,6 +71,8 @@ function Account({ profile }: { profile: Profile }) {
     router.replace('/');
   };
 
+  // Staff areas this account can also open; the student side is the page they are on.
+  const staffWorkspaces = workspacesFor(profile).filter((w) => w.id !== 'student');
   const examNames = profile.targetExamIds.map((id) => exams.find((e) => e.id === id)?.name).filter(Boolean);
 
   return (
@@ -77,6 +81,29 @@ function Account({ profile }: { profile: Profile }) {
         <p className="eyebrow eyebrow-static">Your account</p>
         <h1 className="t-display">Hello, {profile.fullName.split(' ')[0]}</h1>
       </div>
+      {staffWorkspaces.length > 0 ? (
+        <section className={styles.panel} aria-labelledby="workspaces-title">
+          <h2 id="workspaces-title" className="t-title">
+            Your workspaces
+          </h2>
+          <ul className={styles.workspaceList}>
+            {staffWorkspaces.map((w) => (
+              <li key={w.id}>
+                <Link href={w.href} className={styles.workspaceCard} onClick={() => rememberWorkspace(profile.id, w.id)}>
+                  <span className={styles.workspaceIcon}>
+                    <Icon name={w.icon} />
+                  </span>
+                  <span>
+                    <b>{w.label}</b>
+                    <small>{w.description}</small>
+                  </span>
+                  <Glyph name="arrow" size={16} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className={styles.accountGrid}>
         <section className={styles.panel} aria-labelledby="profile-title">
           <h2 id="profile-title" className="t-title">

@@ -6,8 +6,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Profile } from '@exam-prep/contracts';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { rememberWorkspace, type WorkspaceId } from '@/lib/auth/workspaces';
 import { Icon, type IconName } from '@/ui/icons/Icon';
 import styles from './console.module.css';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 export interface ConsoleMenuItem {
   href: string;
@@ -31,6 +33,7 @@ export function ConsoleFrame({
   menu,
   home,
   workspace,
+  workspaceId,
   profile,
   status,
   enabled,
@@ -41,6 +44,8 @@ export function ConsoleFrame({
   /** Dashboard route; matched exactly, every other item also matches its sub-pages. */
   home: string;
   workspace: string;
+  /** Which workspace this console is; remembered so the next sign-in returns here. */
+  workspaceId: WorkspaceId;
   profile: Profile;
   status: string;
   /** When false only items marked `open` are links. */
@@ -57,6 +62,8 @@ export function ConsoleFrame({
   const items = menu.flatMap((group) => group.items);
   const page = items.find((item) => isCurrent(item.href)) ?? items[0]!;
   const initial = (profile.fullName.trim()[0] ?? profile.email?.[0] ?? 'M').toUpperCase();
+
+  useEffect(() => rememberWorkspace(profile.id, workspaceId), [profile.id, workspaceId]);
 
   // The phone drawer closes on navigation and with Escape.
   useEffect(() => setOpen(false), [pathname]);
@@ -137,6 +144,7 @@ export function ConsoleFrame({
             <b>{page.label}</b>
             <span>{page.lead}</span>
           </div>
+          <WorkspaceSwitcher profile={profile} current={workspaceId} />
           <div className={styles.topUser}>
             <span>{status}</span>
             <span className={styles.avatar} aria-hidden="true">

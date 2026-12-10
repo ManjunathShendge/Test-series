@@ -79,7 +79,7 @@ function Console({ profile, children }: { profile: Profile; children: ReactNode 
   const a = profile.adminAccess;
   const status = a?.super ? 'Super admin' : [a?.ops ? 'Operations' : null, a?.finance ? 'Finance' : null].filter(Boolean).join(' and ') + ' admin';
   return (
-    <ConsoleFrame menu={menu} home="/admin" workspace="Admin console" profile={profile} status={status} enabled lockedHint="">
+    <ConsoleFrame menu={menu} home="/admin" workspace="Admin console" workspaceId="admin" profile={profile} status={status} enabled lockedHint="">
       {allowed(profile, pathname) ? (
         children
       ) : (

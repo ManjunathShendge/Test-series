@@ -172,25 +172,4 @@ export function safeNext(next: string | null | undefined): string | null {
   return next;
 }
 
-/**
- * Where a student goes when nothing else was requested: their first target exam, whose page
- * leads with a free test (PRD 6.1 step 3, until the home feed exists), or the exam list.
- */
-export function homeFor(profile: Profile): string {
-  const first = profile.targetExamIds[0];
-  return first ? `/exams/${first}` : '/exams';
-}
-
-/** Staff areas do not need student onboarding (target exams, stage); the API authorizes each call. */
-export function isStaffArea(path: string | null): boolean {
-  return path === '/admin' || (path?.startsWith('/admin/') ?? false) || (path?.startsWith('/admin?') ?? false);
-}
-
-/** Examiner pages check the 18+ confirmation themselves and skip student onboarding. */
-export function isExaminerArea(path: string | null): boolean {
-  return path === '/examiner' || (path?.startsWith('/examiner/') ?? false) || (path?.startsWith('/examiner?') ?? false);
-}
-
-export function isStaff(profile: Profile): boolean {
-  return profile.roles.includes('admin') || profile.roles.includes('qc_reviewer');
-}
+export { homeFor } from '@/lib/auth/workspaces';

@@ -177,6 +177,7 @@ function Frame({ profile, approved, children }: { profile: Profile; approved: bo
       menu={examiner ? MENU : APPLICANT_MENU}
       home={examiner ? '/examiner' : APPLY}
       workspace={examiner ? 'Examiner workspace' : 'Become an examiner'}
+      workspaceId="examiner"
       profile={profile}
       status={examiner ? 'Approved examiner' : 'Examiner applicant'}
       enabled={examiner}

@@ -438,6 +438,58 @@
   gap: var(--space-sm);
 }
 
+/* Workspaces an account with staff roles can switch to (lib/auth/workspaces.ts). */
+.workspaceList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workspaceCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 72px;
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+.workspaceCard:hover,
+.workspaceCard:focus-visible {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-card);
+}
+.workspaceCard > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.workspaceCard small {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+.workspaceCard > svg {
+  flex: none;
+  color: var(--brand);
+}
+.workspaceIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
 @media (max-width: 960px) {
   .layout,
   .accountGrid {

@@ -1,6 +1,7 @@
 'use client';
 
 import type { Profile } from '@exam-prep/contracts';
+import { workspacesFor } from '@/lib/auth/workspaces';
 import { ErrorScreen } from '@/ui/errors/ErrorScreen';
 import { useAuth } from './AuthProvider';
 
@@ -10,13 +11,15 @@ import { useAuth } from './AuthProvider';
  */
 export function StaffDenied({ profile, area, children }: { profile: Profile; area: string; children?: React.ReactNode }) {
   const { signOut } = useAuth();
+  // Send them to a workspace they do have (their first staff one, else the student side).
+  const own = workspacesFor(profile)[0]!;
   return (
     <main id="main">
       <ErrorScreen
         kind="forbidden"
         variant="page"
         title={`The ${area} is for MakeMePrepare staff`}
-        home={{ href: '/', label: 'Go to the website' }}
+        home={own.id === 'student' ? { href: '/', label: 'Go to the website' } : { href: own.href, label: `Go to ${own.label}` }}
         action={
           <button type="button" className="btn btn-secondary" onClick={() => void signOut()}>
             Sign in with another account

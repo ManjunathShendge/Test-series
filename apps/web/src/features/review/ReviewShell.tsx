@@ -31,6 +31,7 @@ export function ReviewShell({ children }: { children: ReactNode }) {
               menu={MENU}
               home="/review"
               workspace="QC review"
+              workspaceId="review"
               profile={profile}
               status={profile.roles.includes('qc_reviewer') ? 'QC reviewer' : 'Admin'}
               enabled
