@@ -1,0 +1,70 @@
+name: Android APK
+# Builds an installable release APK on Linux (no Windows path limits, no EAS queue).
+# Run it from the Actions tab: "Android APK" > "Run workflow". The APK is attached to the run
+# as the "MakeMePrepare-apk" artifact. Signed with the Expo template's debug key: fine for
+# testing and sideloading, not for the Play Store (store builds use EAS, docs/STORE_RELEASE.md).
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: API the app talks to
+        default: https://makemeprepare-l.vercel.app/api/v1
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      # Public client values only (EXPO_PUBLIC_ is compiled into the app). Kept as repository
+      # secrets so they are not written into this public repo.
+      EXPO_PUBLIC_API_BASE_URL: ${{ inputs.api_base_url }}
+      EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+      EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+      EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+      EXPO_PUBLIC_FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+      APP_BUNDLE_ID: com.makemeprepare
+      NODE_ENV: production
+    steps:
+      - name: Check the app settings are present
+        run: |
+          missing=0
+          for name in EXPO_PUBLIC_FIREBASE_API_KEY EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN EXPO_PUBLIC_FIREBASE_PROJECT_ID EXPO_PUBLIC_FIREBASE_APP_ID EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID; do
+            if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set (Settings > Secrets and variables > Actions)"; missing=1; fi
+          done
+          exit $missing
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.13.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - name: Compile shared packages the app imports
+        run: pnpm --filter @exam-prep/contracts --filter @exam-prep/engine build
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: |
+          npx expo prebuild --platform android --clean --no-install
+          # More memory for the release build of all native libraries (last value wins).
+          echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
+      - name: Build release APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MakeMePrepare-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
