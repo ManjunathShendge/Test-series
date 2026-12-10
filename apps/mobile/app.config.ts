@@ -28,7 +28,7 @@ if (storeBuild && !process.env.APP_BUNDLE_ID) {
 const config: ExpoConfig = {
   name: 'MakeMePrepare',
   slug: 'testapp',
-  owner: 'testseriesapp0312s-team',
+  owner: 'manjutestseries',
   scheme: 'examprep',
   // Store version shown to users; build numbers are managed by EAS (appVersionSource remote).
   version: '1.0.0',
@@ -80,7 +80,7 @@ const config: ExpoConfig = {
   ],
   experiments: { typedRoutes: true },
   extra: {
-    eas: { projectId: '3036cec0-1fd4-4295-b0ed-765e950af6d8' },
+    eas: { projectId: '1a9856aa-cf2a-4133-9cdb-82d0c0ddb3d8' },
   },
 };
 
