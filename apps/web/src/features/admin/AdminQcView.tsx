@@ -8,6 +8,7 @@ import { Alert, Waiting } from '@/features/auth/ui';
 import { QueueTable } from '@/features/review/ReviewViews';
 import { formatWhen, messageOf, State, useLoad } from './ui';
 import styles from './admin.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 /**
  * PRD 8 "QC operations": reviewer list and exam mapping, queue by SLA with reassignment,
@@ -112,7 +113,7 @@ function QueueSection({ queue, reviewers, busy, act }: { queue: QcQueueItem[]; r
         <form className={styles.inline} onSubmit={(event) => void submit(event)} noValidate>
           <label className={styles.field}>
             <span>Reviewer for “{target.testTitle}”</span>
-            <select className={styles.control} value={reviewerId} onChange={(event) => setReviewerId(event.target.value)}>
+            <Select className={styles.control} value={reviewerId} onChange={(event) => setReviewerId(event.target.value)}>
               <option value="">Choose a reviewer</option>
               {reviewers
                 .filter((reviewer) => !reviewer.isBlocked)
@@ -121,7 +122,7 @@ function QueueSection({ queue, reviewers, busy, act }: { queue: QcQueueItem[]; r
                     {reviewer.name} ({reviewer.openReviews} open)
                   </option>
                 ))}
-            </select>
+            </Select>
           </label>
           <label className={styles.field}>
             <span>Reason</span>
@@ -200,7 +201,7 @@ function ReviewersSection({ reviewers, settings, busy, act }: { reviewers: QcRev
                 <div className={styles.inline}>
                   <label className={styles.field}>
                     <span className={styles.srOnly}>Exam to map</span>
-                    <select className={styles.control} value={choice} onChange={(event) => setExamFor({ ...examFor, [reviewer.id]: event.target.value })}>
+                    <Select className={styles.control} value={choice} onChange={(event) => setExamFor({ ...examFor, [reviewer.id]: event.target.value })}>
                       <option value="">Map an exam…</option>
                       {settings
                         .filter((exam) => !mapped.has(exam.examId))
@@ -209,7 +210,7 @@ function ReviewersSection({ reviewers, settings, busy, act }: { reviewers: QcRev
                             {exam.examName}
                           </option>
                         ))}
-                    </select>
+                    </Select>
                   </label>
                   <button type="button" className="btn btn-secondary" disabled={busy || !choice} onClick={() => void act(() => adminQcApi.mapReviewer(reviewer.id, choice))}>
                     Map
@@ -280,7 +281,7 @@ function SpotCheckSection({ data, busy, act }: { data: QcOverview; busy: boolean
                   <td>
                     {test.spotCheck === 'open' ? null : (
                       <span className={styles.inlineActions}>
-                        <select
+                        <Select
                           className={styles.control}
                           aria-label={`Second reviewer for ${test.title}`}
                           value={reviewerFor[test.testId] ?? ''}
@@ -294,7 +295,7 @@ function SpotCheckSection({ data, busy, act }: { data: QcOverview; busy: boolean
                                 {reviewer.name}
                               </option>
                             ))}
-                        </select>
+                        </Select>
                         <button
                           type="button"
                           className="btn btn-secondary"

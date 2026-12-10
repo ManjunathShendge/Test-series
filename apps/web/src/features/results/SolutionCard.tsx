@@ -6,6 +6,7 @@ import { attemptsApi } from '@/lib/api/attempts';
 import { ApiRequestError } from '@/lib/api/http';
 import { RichText } from '@/ui/patterns/RichText';
 import styles from './results.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 /** What a solution card shows; filled from a result review or a practice list. */
 export interface SolutionData {
@@ -236,13 +237,13 @@ function ReportDialog({
           <p className={styles.muted}>The examiner and our reviewers check every report. If the answer key was wrong, scores are corrected for everyone.</p>
           <label className={styles.field}>
             What is wrong?
-            <select value={reason} onChange={(e) => setReason(ReportReason.parse(e.target.value))}>
+            <Select value={reason} onChange={(e) => setReason(ReportReason.parse(e.target.value))}>
               {ReportReason.options.map((r) => (
                 <option key={r} value={r}>
                   {REPORT_REASON_LABELS[r]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className={styles.field}>
             Details (optional)

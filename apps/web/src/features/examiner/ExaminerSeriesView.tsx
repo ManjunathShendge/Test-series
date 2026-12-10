@@ -12,6 +12,7 @@ import admin from '@/features/admin/admin.module.css';
 import { PageHead, useExaminer } from './ExaminerShell';
 import { isEditable, TestTable, toPaise } from './ExaminerTestsView';
 import styles from './examiner.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 type SeriesForm = { title: string; examId: string; stageId: string; description: string; price: string; validityDays: string; totalPlannedTests: string };
 
@@ -43,24 +44,24 @@ function SeriesFields({ form, set, errors, examLocked }: { form: SeriesForm; set
       <div className={`${admin.formGrid} ${admin.formGrid2}`}>
         <label className={admin.field}>
           <span>Exam</span>
-          <select className={admin.control} value={form.examId} disabled={examLocked} onChange={(event) => set({ examId: event.target.value, stageId: '' })}>
+          <Select className={admin.control} value={form.examId} disabled={examLocked} onChange={(event) => set({ examId: event.target.value, stageId: '' })}>
             {assigned.exams.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={admin.field}>
           <span>Stage (optional)</span>
-          <select className={admin.control} value={form.stageId} disabled={examLocked} onChange={(event) => set({ stageId: event.target.value })}>
+          <Select className={admin.control} value={form.stageId} disabled={examLocked} onChange={(event) => set({ stageId: event.target.value })}>
             <option value="">All stages</option>
             {exam?.stages.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <label className={admin.field}>
@@ -336,7 +337,7 @@ export function SeriesDetailView({ id }: { id: string }) {
           <div className={admin.inline}>
             <label className={admin.field}>
               <span>Add an existing draft test</span>
-              <select className={admin.control} value={addId} onChange={(event) => setAddId(event.target.value)}>
+              <Select className={admin.control} value={addId} onChange={(event) => setAddId(event.target.value)}>
                 <option value="">Choose a test</option>
                 {candidates.map((test) => (
                   <option key={test.id} value={test.id}>
@@ -344,7 +345,7 @@ export function SeriesDetailView({ id }: { id: string }) {
                     {test.seriesTitle ? ` (now in ${test.seriesTitle})` : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <button
               type="button"

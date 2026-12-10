@@ -17,6 +17,13 @@ const PDF = Buffer.from(
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
 );
 const EXAM = 'SSC CGL Tier 1';
+
+/** Picks an option from the site's Select (a combobox button with a popover listbox). */
+async function chooseOption(page: Page, combobox: Locator, label: string) {
+  await combobox.click();
+  await page.getByRole('option', { name: label, exact: true }).click();
+  await expect(combobox).toHaveText(label);
+}
 const COLUMNS = [
   'row_id', 'section', 'position', 'group_id', 'stem_en', 'stem_hi',
   'option_a_en', 'option_b_en', 'option_c_en', 'option_d_en',
@@ -75,7 +82,7 @@ test('examiner applies, operations approves, and a 100-question workbook imports
     const form = page.locator('form');
     await form.getByLabel('Short bio').fill('Maths and reasoning teacher who has written SSC practice questions for eight years.');
     await form.getByLabel('Experience (years)').fill('8');
-    await form.getByLabel('Exam', { exact: true }).selectOption({ label: EXAM });
+    await chooseOption(page, form.getByLabel('Exam', { exact: true }), EXAM);
 
     await form.getByLabel('Profile photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
     await expect(form.getByText('Profile photo · uploaded, malware scan passed')).toBeVisible({ timeout: 60_000 });
@@ -84,14 +91,14 @@ test('examiner applies, operations approves, and a 100-question workbook imports
 
     const samples = form.locator('details');
     await expect(samples).toHaveCount(10);
-    const subjects = (await samples.first().getByLabel('Subject').locator('option').allTextContents()).filter(
-      (name) => name !== 'Select subject',
-    );
+    await samples.first().getByLabel('Subject').click();
+    const subjects = (await page.getByRole('option').allTextContents()).filter((name) => name !== 'Select subject');
+    await page.keyboard.press('Escape');
     expect(subjects.length).toBeGreaterThan(1);
     for (let index = 0; index < 10; index += 1) {
       const sample = samples.nth(index);
       if (index > 0) await sample.locator('summary').click();
-      await sample.getByLabel('Subject').selectOption({ label: subjects[index % subjects.length]! });
+      await chooseOption(page, sample.getByLabel('Subject'), subjects[index % subjects.length]!);
       await sample.getByLabel('Question (English)').fill(`Sample ${index + 1}: what is \\(${index + 2}^2\\)?`);
       for (const [option, value] of [['A', (index + 2) ** 2], ['B', index + 2], ['C', (index + 2) ** 2 + 1], ['D', (index + 2) ** 3]] as const) {
         await sample.getByLabel(`Option ${option}`, { exact: true }).fill(String(value));

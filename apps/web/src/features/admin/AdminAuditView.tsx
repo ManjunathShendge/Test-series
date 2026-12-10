@@ -9,6 +9,7 @@ import { isCode, messageOf, State, useLoad } from './ui';
 import { changedKeys, formatIndia, showValue } from './ops-format';
 import styles from './admin.module.css';
 import ops from './ops.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 const TABLES: { value: string; label: string }[] = [
   { value: 'exams', label: 'Exams' },
@@ -81,14 +82,14 @@ export function AdminAuditView() {
       <form className={`${styles.card} ${ops.toolbar}`} role="search" aria-label="Filter the audit log" onSubmit={apply}>
         <label className={styles.field} htmlFor={`${id}-table`}>
           <span className={styles.label}>Record type</span>
-          <select id={`${id}-table`} className={styles.control} value={draft.table} onChange={(e) => setDraft({ ...draft, table: e.target.value })}>
+          <Select id={`${id}-table`} className={styles.control} value={draft.table} onChange={(e) => setDraft({ ...draft, table: e.target.value })}>
             <option value="">All</option>
             {TABLES.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={styles.field} htmlFor={`${id}-action`}>
           <span className={styles.label}>Action contains</span>

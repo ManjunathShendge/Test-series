@@ -9,6 +9,7 @@ import { ApiRequestError } from '@/lib/api/http';
 import { Alert, BusyButton, Notice } from '@/features/auth/ui';
 import { Confirm, LoadGate, StatusBadge, formatWhen, isCode, messageOf, minutes, useLoad, useUnsavedWarning } from './ui';
 import styles from './admin.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 /*
  * Pattern template editor (PRD 3 "Exam template": sections, counts, timing, marking scheme and
@@ -253,11 +254,11 @@ function Editor({
                 <Input id="t-name" label="Template name" value={form.name} placeholder="SSC CGL Tier 1 (official pattern)" onChange={(v) => patch({ name: v })} />
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="t-stage">Stage</label>
-                  <select id="t-stage" className={styles.control} value={form.stageId} onChange={(e) => patch({ stageId: e.target.value })}>
+                  <Select id="t-stage" className={styles.control} value={form.stageId} onChange={(e) => patch({ stageId: e.target.value })}>
                     {exam.stages.map((s) => (
                       <option key={s.id} value={s.id}>{s.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
               <div className={`${styles.formGrid} ${styles.formGrid4}`} style={{ marginTop: 'var(--space-lg)' }}>
@@ -565,7 +566,7 @@ function SectionCard({
           <Input id={`${id}-name`} label="Section name" value={s.name} placeholder="Quantitative Aptitude" onChange={(v) => onChange({ name: v })} />
           <div className={styles.field}>
             <label className={styles.label} htmlFor={`${id}-subject`}>Subject</label>
-            <select
+            <Select
               id={`${id}-subject`}
               className={styles.control}
               value={s.subjectId}
@@ -576,7 +577,7 @@ function SectionCard({
               {exam.subjects.map((x) => (
                 <option key={x.id} value={x.id}>{x.name}</option>
               ))}
-            </select>
+            </Select>
             <p id={`${id}-subject-help`} className={styles.helper}>Questions are tagged from its topics.</p>
           </div>
         </div>

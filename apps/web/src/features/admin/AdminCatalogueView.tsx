@@ -10,6 +10,7 @@ import { Confirm, isCode, messageOf, State, useLoad } from './ui';
 import { formatIndia } from './ops-format';
 import styles from './admin.module.css';
 import ops from './ops.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 type Status = 'published' | 'unpublished' | 'all';
 
@@ -98,11 +99,11 @@ export function AdminCatalogueView() {
           </label>
           <label className={styles.field} htmlFor={`${id}-status`} style={{ flex: '0 1 200px' }}>
             <span className={styles.label}>Status</span>
-            <select id={`${id}-status`} className={styles.control} value={status} onChange={(e) => setStatus(e.target.value as Status)}>
+            <Select id={`${id}-status`} className={styles.control} value={status} onChange={(e) => setStatus(e.target.value as Status)}>
               <option value="all">All</option>
               <option value="published">On the website</option>
               <option value="unpublished">Not on the website</option>
-            </select>
+            </Select>
           </label>
           <button type="submit" className="btn btn-primary">
             Search

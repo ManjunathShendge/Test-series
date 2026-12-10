@@ -11,6 +11,7 @@ import { Confirm, isCode, messageOf, State, useLoad } from './ui';
 import { bannerWindow, fieldErrors, formatIndia, isoToLocal, localToIso } from './ops-format';
 import styles from './admin.module.css';
 import ops from './ops.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 const PLACEMENT: Record<BannerPlacement, string> = { web: 'Website', app: 'App', both: 'Website and app' };
 const WINDOW_BADGE = {
@@ -400,16 +401,16 @@ function BannerForm({
         </label>
         <label className={styles.field} htmlFor={fid('placement')}>
           <span className={styles.label}>Where</span>
-          <select id={fid('placement')} className={styles.control} value={placement} onChange={(e) => setPlacement(e.target.value as BannerPlacement)} {...aria('placement')}>
+          <Select id={fid('placement')} className={styles.control} value={placement} onChange={(e) => setPlacement(e.target.value as BannerPlacement)} {...aria('placement')}>
             <option value="both">Website and app</option>
             <option value="web">Website only</option>
             <option value="app">App only</option>
-          </select>
+          </Select>
           {err('placement')}
         </label>
         <label className={styles.field} htmlFor={fid('examId')}>
           <span className={styles.label}>Exam (optional)</span>
-          <select id={fid('examId')} className={styles.control} value={examId} onChange={(e) => setExamId(e.target.value)} {...aria('examId')}>
+          <Select id={fid('examId')} className={styles.control} value={examId} onChange={(e) => setExamId(e.target.value)} {...aria('examId')}>
             <option value="">All exams</option>
             {exams.map((e) => (
               <option key={e.id} value={e.id}>
@@ -417,7 +418,7 @@ function BannerForm({
               </option>
             ))}
             {examId && !exams.some((e) => e.id === examId) ? <option value={examId}>Current exam</option> : null}
-          </select>
+          </Select>
           {err('examId')}
         </label>
         <label className={styles.field} htmlFor={fid('displayOrder')}>

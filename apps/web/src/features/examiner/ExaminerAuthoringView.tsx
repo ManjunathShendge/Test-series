@@ -20,6 +20,7 @@ import { PageHead, useExaminer } from './ExaminerShell';
 import { uploadExaminerFile } from './upload';
 import styles from '@/features/admin/admin.module.css';
 import shell from './examiner.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 type QuestionFormData = Omit<DraftQuestionInput, 'expectedRevision'>;
 
@@ -182,7 +183,7 @@ function QuestionBank({
       >
         <label className={styles.field}>
           <span>Status</span>
-          <select
+          <Select
             className={styles.control}
             value={query.status ?? 'all'}
             onChange={(event) =>
@@ -192,11 +193,11 @@ function QuestionBank({
             <option value="all">All</option>
             <option value="draft">Drafts</option>
             <option value="approved">Approved</option>
-          </select>
+          </Select>
         </label>
         <label className={styles.field}>
           <span>Exam</span>
-          <select
+          <Select
             className={styles.control}
             value={query.examId ?? ALL}
             onChange={(event) =>
@@ -213,11 +214,11 @@ function QuestionBank({
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={styles.field}>
           <span>Subject</span>
-          <select
+          <Select
             className={styles.control}
             value={query.subjectId ?? ALL}
             disabled={!exam}
@@ -231,11 +232,11 @@ function QuestionBank({
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={styles.field}>
           <span>Topic</span>
-          <select
+          <Select
             className={styles.control}
             value={query.topicId ?? ALL}
             disabled={!subject}
@@ -247,11 +248,11 @@ function QuestionBank({
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={styles.field}>
           <span>Difficulty</span>
-          <select
+          <Select
             className={styles.control}
             value={query.difficulty ?? ALL}
             onChange={(event) =>
@@ -264,7 +265,7 @@ function QuestionBank({
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
             <option value="hard">Hard</option>
-          </select>
+          </Select>
         </label>
         <label className={styles.field}>
           <span>Search question text</span>
@@ -491,7 +492,7 @@ function QuestionEditor({
             <div className={`${styles.formGrid} ${styles.formGrid3}`}>
               <label className={styles.field}>
                 <span>Exam</span>
-                <select
+                <Select
                   className={styles.control}
                   value={form.examId}
                   onChange={(event) => {
@@ -510,11 +511,11 @@ function QuestionEditor({
                       {item.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className={styles.field}>
                 <span>Subject</span>
-                <select
+                <Select
                   className={styles.control}
                   value={form.subjectId}
                   onChange={(event) => {
@@ -531,11 +532,11 @@ function QuestionEditor({
                       {item.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className={styles.field}>
                 <span>Topic</span>
-                <select
+                <Select
                   className={styles.control}
                   value={form.topicId}
                   onChange={(event) => field('topicId', event.target.value)}
@@ -545,7 +546,7 @@ function QuestionEditor({
                       {item.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
             <p className={styles.helper}>
@@ -617,7 +618,7 @@ function QuestionEditor({
             <div className={`${styles.formGrid} ${styles.formGrid3}`}>
               <label className={styles.field}>
                 <span>Correct option</span>
-                <select
+                <Select
                   className={styles.control}
                   value={form.correctOption}
                   onChange={(event) =>
@@ -627,11 +628,11 @@ function QuestionEditor({
                   {optionIds.map((id) => (
                     <option key={id}>{id}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className={styles.field}>
                 <span>Difficulty</span>
-                <select
+                <Select
                   className={styles.control}
                   value={form.difficulty}
                   onChange={(event) =>
@@ -641,7 +642,7 @@ function QuestionEditor({
                   <option value="easy">Easy</option>
                   <option value="medium">Medium</option>
                   <option value="hard">Hard</option>
-                </select>
+                </Select>
               </label>
               <div className={styles.field}>
                 <span>Question type</span>
@@ -876,7 +877,7 @@ export function ImportPanel({
         <>
         <label className={styles.field}>
           <span>Exam</span>
-          <select
+          <Select
             className={styles.control}
             value={examId}
             onChange={(event) => {
@@ -891,11 +892,11 @@ export function ImportPanel({
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={styles.field}>
           <span>Stage</span>
-          <select
+          <Select
             className={styles.control}
             value={stageId}
             onChange={(event) => {
@@ -909,11 +910,11 @@ export function ImportPanel({
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={styles.field}>
           <span>Published template</span>
-          <select
+          <Select
             className={styles.control}
             value={templateId}
             onChange={(event) => setTemplateId(event.target.value)}
@@ -923,7 +924,7 @@ export function ImportPanel({
                 {item.name} · v{item.version}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         </>
         )}

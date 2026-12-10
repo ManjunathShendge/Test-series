@@ -7,6 +7,7 @@ import { Alert } from '@/features/auth/ui';
 import { ExaminerApplicationsView } from './ExaminerApplicationsView';
 import { Confirm, formatWhen, LoadGate, messageOf, useLoad } from './ui';
 import styles from './admin.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 const TIER: Record<ExaminerTier, string> = { new: 'New', verified: 'Verified', top: 'Top' };
 const STATUS: Record<ExaminerAccountStatus, string> = { approved: 'Active', suspended: 'Suspended', banned: 'Banned' };
@@ -118,7 +119,7 @@ function ExaminerRow({ examiner, onSaved }: { examiner: AdminExaminer; onSaved: 
       <div className={styles.inline}>
         <label className={styles.field}>
           <span>Tier</span>
-          <select
+          <Select
             className={styles.control}
             value={examiner.tier}
             disabled={busy}
@@ -129,11 +130,11 @@ function ExaminerRow({ examiner, onSaved }: { examiner: AdminExaminer; onSaved: 
                 {TIER[tier]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={styles.field}>
           <span>Status</span>
-          <select
+          <Select
             className={styles.control}
             value={examiner.status}
             disabled={busy}
@@ -144,7 +145,7 @@ function ExaminerRow({ examiner, onSaved }: { examiner: AdminExaminer; onSaved: 
                 {STATUS[status]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {examiner.kycVerifiedAt ? null : (
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setPending({ kycVerified: true })}>

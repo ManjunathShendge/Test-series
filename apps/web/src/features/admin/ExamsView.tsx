@@ -8,6 +8,7 @@ import { adminApi } from '@/lib/api/admin';
 import { Alert, BusyButton } from '@/features/auth/ui';
 import { Confirm, LoadGate, State, StatusBadge, isCode, messageOf, slugify, useLoad } from './ui';
 import styles from './admin.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 /** /admin/exams: categories and exams, with "new exam" as the way into template setup. */
 export function ExamsView() {
@@ -132,11 +133,11 @@ function NewExam({ categories, onCancel }: { categories: AdminCategory[]; onCanc
     <form className={`${styles.formGrid} ${styles.formGrid3}`} onSubmit={(e) => void submit(e)} noValidate style={{ marginBottom: 'var(--space-xl)' }}>
       <div className={styles.field}>
         <label className={styles.label} htmlFor="new-exam-category">Category</label>
-        <select id="new-exam-category" className={styles.control} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+        <Select id="new-exam-category" className={styles.control} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
-        </select>
+        </Select>
       </div>
       <div className={styles.field}>
         <label className={styles.label} htmlFor="new-exam-name">Exam name</label>

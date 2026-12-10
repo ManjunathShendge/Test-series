@@ -1,0 +1,143 @@
+.root {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+/*
+ * Base field look at zero specificity, so a caller's className (e.g. admin .control) wins
+ * for size, border and colour while the layout below still applies.
+ */
+:where(.trigger) {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-inline: var(--space-md) var(--space-md);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+.trigger:hover:not(:disabled) {
+  border-color: var(--cyan-400);
+}
+.trigger:focus-visible,
+.trigger[data-open] {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgb(10 65 116 / 0.18);
+}
+.trigger:disabled {
+  cursor: not-allowed;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+}
+.value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.placeholder {
+  color: var(--text-secondary);
+}
+.chevron {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.trigger[data-open] .chevron {
+  transform: rotate(180deg);
+  color: var(--primary);
+}
+
+/* The list: fixed to the trigger's position, in the top layer when Popover is supported. */
+.list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  max-width: min(480px, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  padding: var(--space-xs);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+  font-size: 0.9375rem;
+  animation: drop var(--dur-base) var(--ease-out);
+}
+.list:not([data-open]) {
+  display: none;
+}
+.list[data-up] {
+  transform: translateY(-100%);
+  animation-name: rise;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 40px;
+  padding: 8px var(--space-md);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.option[data-active] {
+  background: var(--surface-muted);
+}
+.option[aria-selected='true'] {
+  color: var(--primary);
+  font-weight: 600;
+}
+.option[aria-disabled='true'] {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+.optionText {
+  flex: 1;
+  min-width: 0;
+}
+.check {
+  flex: none;
+  color: var(--brand);
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    animation: none;
+  }
+  .chevron {
+    transition: none;
+  }
+}

@@ -8,6 +8,7 @@ import { Alert, BusyButton, Notice } from '@/features/auth/ui';
 import { InlineRename } from './ExamsView';
 import { Confirm, LoadGate, StatusBadge, formatWhen, isCode, messageOf, minutes, slugify, useLoad, useUnsavedWarning } from './ui';
 import styles from './admin.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 /** /admin/exams/[id]: everything an admin owns for one exam (PRD 3, 6 "Exam page", 8). */
 export function ExamView({ id }: { id: string }) {
@@ -173,11 +174,11 @@ function Details({
           </div>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="exam-category">Category</label>
-            <select id="exam-category" className={styles.control} value={form.categoryId} onChange={(e) => field('categoryId', e.target.value)}>
+            <Select id="exam-category" className={styles.control} value={form.categoryId} onChange={(e) => field('categoryId', e.target.value)}>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

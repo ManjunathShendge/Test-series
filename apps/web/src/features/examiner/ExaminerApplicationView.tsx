@@ -18,6 +18,7 @@ import { ImageList } from './ImageList';
 import { PageHead, useExaminer } from './ExaminerShell';
 import { uploadExaminerFile } from './upload';
 import styles from './examiner.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 const OPTION_IDS = ['A', 'B', 'C', 'D'] as const;
 const KYC = [
@@ -366,10 +367,10 @@ function ApplicationForm({
           <div className={`${admin.formGrid} ${admin.formGrid2}`}>
             <label className={admin.field}>
               <span>Account type</span>
-              <select className={admin.control} value={accountType} onChange={(event) => setAccountType(event.target.value as 'individual' | 'institute')}>
+              <Select className={admin.control} value={accountType} onChange={(event) => setAccountType(event.target.value as 'individual' | 'institute')}>
                 <option value="individual">Individual</option>
                 <option value="institute">Institute</option>
-              </select>
+              </Select>
             </label>
             {accountType === 'institute' ? (
               <label className={admin.field}>
@@ -393,7 +394,7 @@ function ApplicationForm({
             </label>
             <label className={admin.field}>
               <span>Exam you will write for</span>
-              <select
+              <Select
                 {...control('examId')}
                 value={examId}
                 onChange={(event) => {
@@ -410,7 +411,7 @@ function ApplicationForm({
                     {item.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               {fieldError('examId')}
             </label>
           </div>
@@ -505,7 +506,7 @@ function ApplicationForm({
                   <div className={styles.sampleBody}>
                     <div className={`${admin.formGrid} ${admin.formGrid3}`}>
                       <Field label="Subject" error={fieldError(`samples.${index}.subjectId`)}>
-                        <select
+                        <Select
                           {...control(`samples.${index}.subjectId`)}
                           value={sample.subjectId}
                           disabled={!exam}
@@ -520,24 +521,24 @@ function ApplicationForm({
                               {item.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </Field>
                       <Field label="Topic" error={fieldError(`samples.${index}.topicId`)}>
-                        <select {...control(`samples.${index}.topicId`)} value={sample.topicId} disabled={!subject} onChange={(event) => changeSample(index, { topicId: event.target.value }, 'topicId')}>
+                        <Select {...control(`samples.${index}.topicId`)} value={sample.topicId} disabled={!subject} onChange={(event) => changeSample(index, { topicId: event.target.value }, 'topicId')}>
                           <option value="">Select topic</option>
                           {subject?.topics.map((item) => (
                             <option key={item.id} value={item.id}>
                               {item.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </Field>
                       <Field label="Difficulty">
-                        <select className={admin.control} value={sample.difficulty} onChange={(event) => changeSample(index, { difficulty: event.target.value as SampleDraft['difficulty'] })}>
+                        <Select className={admin.control} value={sample.difficulty} onChange={(event) => changeSample(index, { difficulty: event.target.value as SampleDraft['difficulty'] })}>
                           <option value="easy">Easy</option>
                           <option value="medium">Medium</option>
                           <option value="hard">Hard</option>
-                        </select>
+                        </Select>
                       </Field>
                     </div>
                     <Field label="Question (English)" error={fieldError(`samples.${index}.stemEn`)}>
@@ -565,13 +566,13 @@ function ApplicationForm({
                     {fieldError(`samples.${index}.options`)}
                     <div className={`${admin.formGrid} ${admin.formGrid3}`}>
                       <Field label="Correct option">
-                        <select className={admin.control} value={sample.correctOption} onChange={(event) => changeSample(index, { correctOption: event.target.value as SampleDraft['correctOption'] })}>
+                        <Select className={admin.control} value={sample.correctOption} onChange={(event) => changeSample(index, { correctOption: event.target.value as SampleDraft['correctOption'] })}>
                           {OPTION_IDS.map((id) => (
                             <option key={id} value={id}>
                               {id}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </Field>
                     </div>
                     <Field label="Solution (English)" error={fieldError(`samples.${index}.solutionEn`)}>

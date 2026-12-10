@@ -22,6 +22,7 @@ import { Alert, Notice, Waiting } from '@/features/auth/ui';
 import { uploadExaminerFile } from '@/features/examiner/upload';
 import { Confirm, formatWhen, isCode, messageOf, State, useLoad } from './ui';
 import styles from './admin.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 const toPaise = (rupees: string) => Math.round(Number(rupees) * 100);
 const toRupees = (paise: number) => String(paise / 100);
@@ -209,22 +210,22 @@ function NewCoupon({ examiners, onCreated }: { examiners: PricingOverview['exami
       </label>
       <label className={styles.field} htmlFor={`${id}-owner`}>
         <span>Owner</span>
-        <select id={`${id}-owner`} className={styles.control} value={owner} onChange={(e) => setOwner(e.target.value)}>
+        <Select id={`${id}-owner`} className={styles.control} value={owner} onChange={(e) => setOwner(e.target.value)}>
           <option value="">Platform (all tests)</option>
           {examiners.map((x) => (
             <option key={x.id} value={x.id}>
               {x.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className={styles.field} htmlFor={`${id}-kind`}>
         <span>Student discount</span>
-        <select id={`${id}-kind`} className={styles.control} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+        <Select id={`${id}-kind`} className={styles.control} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
           <option value="percent">Percentage</option>
           <option value="flat">Flat amount</option>
           {owner ? <option value="none">None (share only)</option> : null}
-        </select>
+        </Select>
       </label>
       {kind === 'none' ? (
         <span />

@@ -25,6 +25,7 @@ import admin from '@/features/admin/admin.module.css';
 import { ImportPanel } from './ExaminerAuthoringView';
 import { PageHead, useExaminer } from './ExaminerShell';
 import styles from './examiner.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 const STATUS: Record<ExaminerTestStatus, [string, string]> = {
   draft: ['Draft', admin.badgeDraft!],
@@ -89,13 +90,13 @@ function AccessFields({
       <div className={`${admin.formGrid} ${admin.formGrid2}`}>
         <label className={admin.field}>
           <span>Access</span>
-          <select className={admin.control} value={accessType} onChange={(event) => setAccessType(event.target.value as ExaminerTestAccess)}>
+          <Select className={admin.control} value={accessType} onChange={(event) => setAccessType(event.target.value as ExaminerTestAccess)}>
             {ACCESS.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
               </option>
             ))}
-          </select>
+          </Select>
           <span className={admin.helper}>{help}</span>
         </label>
         {accessType === 'paid' ? (
@@ -348,7 +349,7 @@ function CreateTestForm({
         <div className={`${admin.formGrid} ${admin.formGrid3}`}>
           <label className={admin.field}>
             <span>Exam</span>
-            <select
+            <Select
               className={admin.control}
               value={examId}
               onChange={(event) => {
@@ -364,11 +365,11 @@ function CreateTestForm({
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className={admin.field}>
             <span>Stage</span>
-            <select
+            <Select
               className={admin.control}
               value={stageId}
               onChange={(event) => {
@@ -382,30 +383,30 @@ function CreateTestForm({
                   {item.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className={admin.field}>
             <span>Exam pattern</span>
-            <select className={`${admin.control} ${errors['template'] ? styles.invalid : ''}`} value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
+            <Select className={`${admin.control} ${errors['template'] ? styles.invalid : ''}`} value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
               {stage?.templates.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name} · v{item.version}
                 </option>
               ))}
-            </select>
+            </Select>
             {errors['template'] ? <p className={styles.fieldError}>{errors['template']}</p> : null}
           </label>
         </div>
         <div className={`${admin.formGrid} ${admin.formGrid3}`}>
           <label className={admin.field}>
             <span>Type</span>
-            <select className={admin.control} value={testType} onChange={(event) => setTestType(event.target.value as typeof testType)}>
+            <Select className={admin.control} value={testType} onChange={(event) => setTestType(event.target.value as typeof testType)}>
               {TYPES.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <AccessFields
@@ -421,7 +422,7 @@ function CreateTestForm({
         <div className={`${admin.formGrid} ${admin.formGrid2}`}>
           <label className={admin.field}>
             <span>Test series{accessType === 'series_only' ? '' : ' (optional)'}</span>
-            <select
+            <Select
               className={`${admin.control} ${errors['series'] ? styles.invalid : ''}`}
               value={seriesId}
               aria-invalid={errors['series'] ? true : undefined}
@@ -433,7 +434,7 @@ function CreateTestForm({
                   {item.title}
                 </option>
               ))}
-            </select>
+            </Select>
             {errors['series'] ? <p className={styles.fieldError}>{errors['series']}</p> : null}
           </label>
           <label className={styles.check} style={{ alignSelf: 'end' }}>
@@ -853,7 +854,7 @@ function SettingsForm({
           </label>
           <label className={admin.field}>
             <span>Test series</span>
-            <select
+            <Select
               className={`${admin.control} ${errors['series'] ? styles.invalid : ''}`}
               value={seriesId}
               aria-invalid={errors['series'] ? true : undefined}
@@ -867,19 +868,19 @@ function SettingsForm({
                     {item.title}
                   </option>
                 ))}
-            </select>
+            </Select>
             {errors['series'] ? <p className={styles.fieldError}>{errors['series']}</p> : null}
           </label>
         </div>
         <label className={admin.field}>
           <span>Type</span>
-          <select className={admin.control} value={testType} onChange={(event) => setTestType(event.target.value)}>
+          <Select className={admin.control} value={testType} onChange={(event) => setTestType(event.target.value)}>
             {TYPES.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <AccessFields
           accessType={accessType}

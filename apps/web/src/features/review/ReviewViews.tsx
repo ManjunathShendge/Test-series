@@ -24,6 +24,7 @@ import admin from '@/features/admin/admin.module.css';
 import { ImageList } from '@/features/examiner/ImageList';
 import { RichText } from '@/ui/patterns/RichText';
 import styles from './review.module.css';
+import { Select } from '@/ui/primitives/Select';
 
 const TIER = { new: 'New', verified: 'Verified', top: 'Top' } as const;
 const ACTION_LABEL: Record<string, string> = {
@@ -405,14 +406,14 @@ function QuestionCard({
           <div className={`${admin.formGrid} ${admin.formGrid2}`}>
             <label className={admin.field}>
               <span>Reason (for change or reject)</span>
-              <select className={admin.control} value={reason} onChange={(event) => setReason(event.target.value)}>
+              <Select className={admin.control} value={reason} onChange={(event) => setReason(event.target.value)}>
                 <option value="">Choose a reason</option>
                 {QcReasonCode.options.map((code) => (
                   <option key={code} value={code}>
                     {QC_REASON_LABELS[code]}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors['reason'] ? <p className={styles.error}>{errors['reason']}</p> : null}
             </label>
             <label className={admin.field}>
@@ -550,13 +551,13 @@ function MinorEditForm({
         ))}
         <label className={admin.field}>
           <span>Correct option</span>
-          <select className={admin.control} value={key} onChange={(event) => setKey(event.target.value as typeof key)}>
+          <Select className={admin.control} value={key} onChange={(event) => setKey(event.target.value as typeof key)}>
             {KEYS.map((k) => (
               <option key={k} value={k}>
                 {k}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {hasHindi ? <span /> : null}
         {area('Solution (English)', solutionEn, setSolutionEn, 'en', 4)}
@@ -777,10 +778,10 @@ function ReportResolveCard({ report, onResolved }: { report: QuestionReport; onR
       <div className={`${admin.formGrid} ${admin.formGrid2}`}>
         <label className={admin.field}>
           <span>Outcome</span>
-          <select className={admin.control} value={resolution} onChange={(event) => setResolution(event.target.value as typeof resolution)}>
+          <Select className={admin.control} value={resolution} onChange={(event) => setResolution(event.target.value as typeof resolution)}>
             <option value="resolved_no_change">Checked: no change needed</option>
             <option value="dismissed">Dismiss the report</option>
-          </select>
+          </Select>
           <span className={admin.helper}>If the key is wrong, use “Correct the answer key” below instead.</span>
         </label>
         <label className={admin.field}>
@@ -862,14 +863,14 @@ function CorrectKey({ report, onDone }: { report: QuestionReport; onDone: (items
       <div className={`${admin.formGrid} ${admin.formGrid2}`}>
         <label className={admin.field}>
           <span>Correct option</span>
-          <select className={admin.control} value={key} onChange={(event) => setKey(event.target.value as typeof key)}>
+          <Select className={admin.control} value={key} onChange={(event) => setKey(event.target.value as typeof key)}>
             {KEYS.map((k) => (
               <option key={k} value={k} disabled={k === question.correctOption}>
                 {k}
                 {k === question.correctOption ? ' (current)' : ''}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={admin.field}>
           <span>Reason (kept on record)</span>
