@@ -5,6 +5,7 @@ import { ExaminerCard } from '@/features/catalogue/components/ExaminerCard';
 import { SectionHeader } from '@/features/catalogue/components/SectionHeader';
 import { TestCard } from '@/features/catalogue/components/TestCard';
 import { TestListSkeleton } from '@/features/catalogue/components/TestCardSkeleton';
+import { UpscSpotlight } from '@/features/catalogue/components/UpscSpotlight';
 import { useAccess, useFollow, useFollowing } from '@/lib/api/account';
 import { toTestSummary, useExaminers, useExams, useHomeFeed } from '@/lib/api/queries';
 import { formatClock, formatDate } from '@/lib/format';
@@ -175,6 +176,10 @@ export default function HomeScreen() {
             <Button label="Start now" variant="accent" icon="arrow-forward" iconPosition="trailing" fullWidth onPress={() => openTest(firstFree.id)} />
           </View>
         ) : null}
+      </View>
+
+      <View style={styles.gutter}>
+        <UpscSpotlight exams={realExams} onOpen={(id) => router.push({ pathname: '/exam/[id]', params: { id } })} />
       </View>
 
       <BannerRail />

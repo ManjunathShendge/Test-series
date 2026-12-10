@@ -217,7 +217,7 @@ export default function SignInScreen() {
           {mode === 'email' ? (creating ? 'Create your account' : 'Welcome back') : "Practise like it's exam day"}
         </Text>
         <Text tone="inverseSecondary">
-          {mode === 'email' && !creating ? 'Log in to pick up where you left off.' : 'Timed mocks for SSC, Banking and Railways, written by examiners who have cleared them.'}
+          {mode === 'email' && !creating ? 'Log in to pick up where you left off.' : 'Timed mocks for UPSC, SSC, Banking and Railways, written by examiners who have cleared them.'}
         </Text>
         <View style={styles.badges}>
           <Chip label="SSC CGL" tone="primary" />

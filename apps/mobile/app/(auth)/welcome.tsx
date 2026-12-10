@@ -20,7 +20,7 @@ const SLIDES: Slide[] = [
   {
     key: 'practice',
     title: "Practise like it's exam day",
-    body: 'Timed mocks that follow the real pattern for SSC, Banking and Railways. One free test is waiting for you.',
+    body: 'Timed mocks that follow the real pattern for UPSC, SSC, Banking and Railways. One free test is waiting for you.',
     Art: PracticeIllustration,
   },
   {

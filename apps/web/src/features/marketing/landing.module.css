@@ -154,6 +154,9 @@
 }
 
 /* ---------- Exams ---------- */
+.upscFeature {
+  margin-bottom: var(--space-xl);
+}
 .examGrid {
   list-style: none;
   margin: 0;

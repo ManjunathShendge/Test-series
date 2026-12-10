@@ -11,7 +11,7 @@ const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700'], 
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: `${site.name}: reviewed mock tests for SSC, Banking and Railways`, template: `%s | ${site.name}` },
+  title: { default: `${site.name}: reviewed mock tests for UPSC, SSC, Banking and Railways`, template: `%s | ${site.name}` },
   description: site.description,
   applicationName: site.name,
   alternates: { canonical: '/' },

@@ -6,6 +6,7 @@ import { ExamShapes } from '@/features/catalogue/components/ExamShapes';
 import { SectionHeader } from '@/features/catalogue/components/SectionHeader';
 import { TestCard } from '@/features/catalogue/components/TestCard';
 import { TestListSkeleton } from '@/features/catalogue/components/TestCardSkeleton';
+import { findUpscExam, UpscSpotlight } from '@/features/catalogue/components/UpscSpotlight';
 import { track } from '@/lib/analytics';
 import { useAccess, useFollow } from '@/lib/api/account';
 import { useIsOnline } from '@/lib/api/client';
@@ -44,6 +45,9 @@ export default function DiscoverScreen() {
   useEffect(() => track('catalogue_viewed'), []);
   const exams = examsQuery.data ?? [];
   const examiners = examinersQuery.data ?? [];
+  // UPSC has its own spotlight card, so the shapes and grid show the rest.
+  const upsc = findUpscExam(exams);
+  const otherExams = upsc ? exams.filter((e) => e.id !== upsc.id) : exams;
 
   const active = query.trim().length > 0 || Object.values(filters).some(Boolean);
   // Debounce typing so each keystroke is not a request.
@@ -119,9 +123,10 @@ export default function DiscoverScreen() {
       ) : (
         <>
           <SectionHeader title="Browse by exam" />
-          <ExamShapes exams={exams} onOpen={(id) => router.push({ pathname: '/exam/[id]', params: { id } })} />
+          <UpscSpotlight exams={exams} onOpen={(id) => router.push({ pathname: '/exam/[id]', params: { id } })} />
+          <ExamShapes exams={otherExams} onOpen={(id) => router.push({ pathname: '/exam/[id]', params: { id } })} />
           <View style={styles.examGrid}>
-            {exams.slice(3).map((e) => (
+            {otherExams.slice(3).map((e) => (
               <Card key={e.id} onPress={() => router.push({ pathname: '/exam/[id]', params: { id: e.id } })} accessibilityLabel={`${e.name}, ${e.testCount} tests`} style={styles.examCard}>
                 <View style={styles.examIcon}>
                   <Icon name="school-outline" size={22} color={colors.primary} />

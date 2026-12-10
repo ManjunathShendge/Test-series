@@ -59,7 +59,7 @@ export function About() {
             <p className={styles.statValue}>
               <CountUp value={3} />
             </p>
-            <p className={styles.statText}>SSC, Banking and Railways at launch</p>
+            <p className={styles.statText}>UPSC, SSC, Banking and Railways</p>
           </RevealItem>
           <RevealItem as="li" variant="up" className={`${styles.stat} ${styles.statVisual}`}>
             <div className={styles.paletteArt} aria-hidden="true">

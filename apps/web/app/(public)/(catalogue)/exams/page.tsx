@@ -7,6 +7,7 @@ import { Reveal, RevealItem } from '@/ui/motion/Reveal';
 import { formatDate } from '@/features/catalogue/format';
 import { EmptyState, PageHero } from '@/features/catalogue/parts';
 import { Glyph } from '@/features/marketing/showcase/Glyph';
+import { UpscFeature } from '@/features/marketing/UpscFeature';
 import styles from '@/features/catalogue/catalogue.module.css';
 
 // Rendered per request from the API's one-minute cache, so builds never depend on the API.
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Exams and mock tests',
-  description: 'Mock tests and sectionals for SSC, Banking and Railways exams. Every test is reviewed before it goes live, and each exam has free tests to start with.',
+  description: 'UPSC Civil Services Prelims mock tests, plus SSC, Banking and Railways exams. Every test is reviewed before it goes live, and each exam has free tests to start with.',
   alternates: { canonical: '/exams' },
 };
 
@@ -22,6 +23,9 @@ export default async function ExamsPage() {
   const { items } = await catalogue.exams();
   const live = items.reduce((n, e) => n + e.liveTestCount, 0);
   const free = items.reduce((n, e) => n + e.freeTestCount, 0);
+  // UPSC is the main focus: it gets the banner, and the grid below lists the other exams.
+  const upsc = items.find((e) => /\bupsc\b/i.test(e.category.name) || /\bupsc\b/i.test(e.slug));
+  const others = upsc ? items.filter((e) => e.id !== upsc.id) : items;
 
   return (
     <>
@@ -37,9 +41,20 @@ export default async function ExamsPage() {
           </p>
         }
       />
+      <section className={`section ${styles.upscSection}`}>
+        <div className="container">
+          <Reveal>
+            <UpscFeature
+              large
+              cta={upsc ? { href: `/exams/${upsc.slug}`, label: 'See UPSC tests' } : { href: '/#app', label: 'Get the app' }}
+              {...(upsc ? {} : { note: 'First UPSC tests are coming soon. Get the app to hear when they go live.' })}
+            />
+          </Reveal>
+        </div>
+      </section>
       <section className="section">
         <div className="container">
-          {items.length === 0 ? (
+          {others.length === 0 ? (
             <EmptyState
               title="Exams are on their way"
               body="We are reviewing the first tests now. Check back soon, or get the app to be told when they go live."
@@ -47,7 +62,7 @@ export default async function ExamsPage() {
             />
           ) : (
             <Reveal stagger as="ul" className={styles.examGrid}>
-              {items.map((e) => (
+              {others.map((e) => (
                 <RevealItem as="li" key={e.id}>
                   <ExamCard exam={e} />
                 </RevealItem>

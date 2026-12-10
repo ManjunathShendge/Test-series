@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Reveal, RevealItem } from '@/ui/motion/Reveal';
 import { BannerStrip } from './BannerStrip';
 import { examinerPoints, exams, faqs, steps } from './content';
+import { UpscFeature } from './UpscFeature';
 import { Faq } from './Faq';
 import { About } from './hero/About';
 import { Hero } from './hero/Hero';
@@ -144,6 +145,9 @@ function Exams() {
             Starting with the exams most aspirants sit
           </h2>
         </Reveal>
+        <Reveal className={styles.upscFeature}>
+          <UpscFeature as="h3" cta={{ href: '/exams#upsc', label: 'Explore UPSC' }} />
+        </Reveal>
         <Reveal stagger once={false} as="ul" className={styles.examGrid}>
           {exams.map((e, i) => (
             <RevealItem as="li" variant="scale" key={e.name} className={`card ${styles.examCard}`}>
@@ -174,7 +178,7 @@ function Examiners() {
             Your questions, reviewed and sold to the students who need them
           </h2>
           <p className={`t-body-lg ${styles.onNavySecondary}`}>
-            If you teach for SSC, Banking or Railways exams, publish your mock tests on MakeMePrepare. We handle review,
+            If you teach for UPSC, SSC, Banking or Railways exams, publish your mock tests on MakeMePrepare. We handle review,
             delivery, payments and payouts.
           </p>
           <p className={`t-small ${styles.onNavySecondary} ${styles.examinerNote}`}>The examiner portal opens soon.</p>

@@ -610,3 +610,8 @@
     transition: none;
   }
 }
+
+/* UPSC banner sits straight under the page hero, so the exam grid follows it closely. */
+.upscSection {
+  padding-bottom: 0;
+}

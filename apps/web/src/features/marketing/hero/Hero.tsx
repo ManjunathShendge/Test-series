@@ -30,7 +30,7 @@ export function Hero() {
               </span>
             </h1>
             <p className={`${styles.lead} ${styles.riseVisible}`} style={{ animationDelay: '240ms' }}>
-              Timed mock tests for SSC, Banking and Railways, written by examiners who have cleared them and checked by
+              Timed mock tests for UPSC, SSC, Banking and Railways, written by examiners who have cleared them and checked by
               a subject reviewer before you see a single question.
             </p>
             <div className={`${styles.actions} ${styles.rise}`} style={{ animationDelay: '320ms' }}>
